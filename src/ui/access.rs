@@ -7,7 +7,8 @@ use zeroize::Zeroizing;
 
 use super::editor::Editor;
 use super::layout;
-use super::state::{Form, Screen, Session, State};
+use super::session::Session;
+use super::state::{Form, Screen, State};
 use super::unlocking::Unlocking;
 use crate::core::model::{Id, Item, Kind};
 use crate::core::vault::{EXTENSIONS, Error, Vault};
@@ -156,10 +157,10 @@ impl State {
             filters: vault_filter(),
             ..Default::default()
         };
-        tx.save_file(options, |state: &mut State, result, _| match result {
-            Ok(Some(path)) => state.create_at(path),
-            Ok(None) => {}
-            Err(e) => state.fail(format!("Não foi possível abrir a janela de arquivos: {e}")),
+        tx.save_file(options, |state: &mut State, result, _| {
+            if let Some(path) = state.picked(result) {
+                state.create_at(path);
+            }
         });
     }
 
@@ -214,10 +215,10 @@ impl State {
             return self.pick_vault(folder, tx);
         }
         let options = FileDialogOptions { title: "Buscar cofre".into(), filters: vault_filter(), ..Default::default() };
-        tx.open_file(options, |state: &mut State, result, tx| match result {
-            Ok(Some(path)) => state.choose_vault(&path, tx),
-            Ok(None) => {}
-            Err(e) => state.fail(format!("Não foi possível abrir a janela de arquivos: {e}")),
+        tx.open_file(options, |state: &mut State, result, tx| {
+            if let Some(path) = state.picked(result) {
+                state.choose_vault(&path, tx);
+            }
         });
     }
 

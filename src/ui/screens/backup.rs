@@ -11,8 +11,9 @@ use crate::ui::components::pen::{Pen, rounded};
 use crate::ui::components::{
     Frame, Place, Side, Tone, button, corridor, disabled, info_button, places, search_field, segmented, stepper, switch,
 };
-use crate::ui::screens::entries::VALUE;
-use crate::ui::state::{BACKUP_CELLS, Session, State};
+use crate::ui::screens::opened::VALUE;
+use crate::ui::session::{BACKUP_CELLS, Session};
+use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, DISPLAY, HEADLINE, TITLE};
 use crate::ui::{format, icons, layout};
 

@@ -1,13 +1,14 @@
 use rune::{El, ScrollSpec, Tx, col, row, text};
 
-use super::entries::line_button;
+use super::opened::line_button;
 use super::title_bar;
 use crate::core::model::{Id, Kind};
 use crate::ui::components::{
     Side, Tone, button, field, info_button, labeled, name_side, section, segmented, split, stepper, switch,
 };
 use crate::ui::editor::{Editor, USUAL_SECURITY};
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, TITLE};
 use crate::ui::{format, icons, info, layout};
 
@@ -102,12 +103,11 @@ fn identity(editor: &Editor, session: &Session) -> El {
             tall(field(side, "detail", None, "Segurança", USUAL_SECURITY, &editor.detail, |s| &mut s.editor.detail)),
         ));
     }
-    let mut folders: Vec<_> = session.folders(editor.kind).map(|(id, name)| (Some(*id), name.to_string())).collect();
+    let mut folders = session.folder_choices(editor.kind);
     if folders.is_empty() {
         return all;
     }
-    folders.sort_by_cached_key(|(_, name)| format::fold(name));
-    folders.insert(0, (None, "Sem pasta".into()));
+    folders.insert(0, (None, format::NO_FOLDER.into()));
     let letters: usize = folders.iter().map(|(_, name)| name.chars().count()).sum();
     // Few and short enough for one line of segments.
     if layout::compact() && letters as f32 * 8.0 + folders.len() as f32 * 28.0 + 8.0 <= layout::page_width() - 32.0 {
@@ -124,7 +124,7 @@ fn identity(editor: &Editor, session: &Session) -> El {
 
 fn folder_choice(id: Option<Id>, name: &str, on: bool) -> El {
     let tone = if on { Tone::PrimaryOnIdentity } else { Tone::QuietOnIdentity };
-    button(tone, &format!("folder-{}", id.map_or("none".into(), |id| format::hex(&id))), None, name)
+    button(tone, &format!("folder-{}", format::folder_key(id)), None, name)
         .role("radio")
         .checked(on)
         .on_press(move |s: &mut State| s.editor.folder = id)

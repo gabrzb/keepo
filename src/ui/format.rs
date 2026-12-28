@@ -29,6 +29,12 @@ pub fn fold(text: &str) -> String {
     text.nfd().filter(|c| !is_combining_mark(*c)).flat_map(char::to_lowercase).collect()
 }
 
+pub const NO_FOLDER: &str = "Sem pasta";
+
+pub fn folder_key(id: Option<Id>) -> String {
+    id.map_or("none".into(), |id| hex(&id))
+}
+
 pub fn count(n: usize, one: &str, many: &str) -> String {
     let digits = n.to_string();
     let mut grouped = String::new();

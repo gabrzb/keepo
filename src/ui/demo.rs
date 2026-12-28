@@ -2,9 +2,10 @@
 
 use zeroize::Zeroizing;
 
+use super::session::Session;
+use super::state::State;
 #[cfg(feature = "inspect")]
 use super::state::{Page, Screen};
-use super::state::{Session, State};
 use crate::core::generator::Options;
 use crate::core::model::{Content, Entry, Id, Item, Kind};
 use crate::core::testing::{LIGHT, PASSWORD, TempDir};

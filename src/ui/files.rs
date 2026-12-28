@@ -9,7 +9,8 @@ use rune::{FileDialogOptions, FileHandle, Tx};
 use zeroize::Zeroizing;
 
 use super::format;
-use super::state::{State, fresh_id};
+use super::session::{fresh_id, locked};
+use super::state::State;
 use crate::core::vault::backup::file_name;
 use crate::core::vault::partial::PartialFile;
 use crate::core::vault::{Error, Vault};
@@ -26,7 +27,8 @@ pub fn app_folder() -> Option<PathBuf> {
 }
 
 impl State {
-    pub fn picked(&mut self, result: Result<Option<FileHandle>, impl Display>) -> Option<FileHandle> {
+    /// What came out of a file window, telling the user when it did not even open.
+    pub fn picked<T>(&mut self, result: Result<Option<T>, impl Display>) -> Option<T> {
         self.picking = false;
         result.unwrap_or_else(|e| {
             self.fail(format!("Não foi possível abrir a janela de arquivos: {e}"));
@@ -130,7 +132,7 @@ impl State {
         let owner = std::sync::Arc::downgrade(&vault);
         self.run(
             move || -> Result<(), Error> {
-                let snapshot = vault.lock().unwrap_or_else(|e| e.into_inner()).snapshot()?;
+                let snapshot = locked(&vault).snapshot()?;
                 file.write_bytes(snapshot.bytes())?;
                 if file.read_bytes()? == snapshot.bytes() { Ok(()) } else { Err(Error::BadCopy) }
             },

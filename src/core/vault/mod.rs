@@ -1,94 +1,28 @@
-/// The second one is from before the program was renamed.
-pub const EXTENSIONS: [&str; 2] = ["keepo", "lacre"];
-
 pub mod backup;
+mod error;
+mod format;
 pub(crate) mod partial;
 pub mod restore;
 pub mod retention;
 
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
-use std::{fmt, io};
 
-use rusqlite::config::DbConfig;
-use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavior, params};
-use sha2::{Digest, Sha256};
+use rusqlite::{Connection, TransactionBehavior, params};
 
-use crate::core::crypto::{self, Cost, Key, SALT_LEN};
+use crate::core::crypto::{self, Cost, Key};
 use crate::core::model::{Id, Item};
 
-/// Kept from the old name, like the "lacre/1" contexts: existing vaults depend on them.
-const APPLICATION_ID: i32 = 0x4C61_6372;
-/// Formats 1 and 2 had no manifest. Such a vault is upgraded the first time it opens.
-const OLD_FORMAT: i32 = 1;
-const OLD_FORMAT_WITH_KEY_FILE: i32 = 2;
-const FORMAT: i32 = 3;
-const FORMAT_WITH_KEY_FILE: i32 = 4;
+pub use error::Error;
+use format::{
+    APPLICATION_ID, Meta, connect, connect_read_only, digest, item_context, open_item, read_items, seal, seal_item,
+    store_key,
+};
 
-#[derive(Debug)]
-pub enum Error {
-    Crypto(crypto::Error),
-    Sqlite(rusqlite::Error),
-    File(io::Error),
-    WeakPassword,
-    NotAVault,
-    NewerFormat,
-    ChangedOutside,
-    Tampered,
-    OtherVault,
-    BadCopy,
-    NeedsKeyFile,
-    KeyFileUnavailable(io::Error),
-    NotAKeyFile,
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Error::Crypto(e) => e.fmt(f),
-            Error::Sqlite(e) => write!(f, "Falha no arquivo do cofre: {e}"),
-            Error::File(e) => write!(f, "Não foi possível usar o arquivo: {e}"),
-            Error::WeakPassword => f.write_str("Senha fraca. Veja na lista o que falta"),
-            Error::NotAVault => f.write_str("Este arquivo não é um cofre do Keepo"),
-            Error::NewerFormat => f.write_str("Este cofre foi criado por uma versão mais nova do Keepo"),
-            Error::ChangedOutside => f.write_str("O arquivo mudou fora do Keepo. Abra o cofre de novo"),
-            Error::Tampered => {
-                f.write_str("Registros deste cofre foram apagados ou trocados fora do Keepo. Abra um backup")
-            }
-            Error::OtherVault => f.write_str("Este backup é de outro cofre"),
-            Error::BadCopy => f.write_str("A cópia saiu diferente do cofre e foi descartada"),
-            Error::NeedsKeyFile => f.write_str("Este cofre também pede o arquivo-chave. Escolha o arquivo"),
-            Error::KeyFileUnavailable(e) => {
-                write!(f, "Arquivo-chave indisponível. Conecte o pendrive ou escolha o arquivo: {e}")
-            }
-            Error::NotAKeyFile => f.write_str("Este arquivo não é um arquivo-chave do Keepo ou está danificado"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<crypto::Error> for Error {
-    fn from(e: crypto::Error) -> Self {
-        Error::Crypto(e)
-    }
-}
-
-impl From<rusqlite::Error> for Error {
-    fn from(e: rusqlite::Error) -> Self {
-        match e.sqlite_error_code() {
-            Some(ErrorCode::NotADatabase) => Error::NotAVault,
-            _ => Error::Sqlite(e),
-        }
-    }
-}
-
-impl From<io::Error> for Error {
-    fn from(e: io::Error) -> Self {
-        Error::File(e)
-    }
-}
+/// The second one is from before the program was renamed.
+pub const EXTENSIONS: [&str; 2] = ["keepo", "lacre"];
 
 #[derive(PartialEq)]
 struct Fingerprint {
@@ -295,184 +229,9 @@ impl Vault {
     }
 }
 
-fn connect(path: &Path) -> Result<Connection, Error> {
-    let connection =
-        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
-    // A trigger planted in the file could undo or change what is being saved.
-    connection.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_TRIGGER, false)?;
-    // No WAL: synced folders need the vault in a single file.
-    connection.execute_batch("PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON; PRAGMA synchronous = EXTRA;")?;
-    Ok(connection)
-}
-
-fn connect_read_only(path: &Path) -> Result<Connection, Error> {
-    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    let connection = Connection::open_with_flags(path, flags)?;
-    connection.execute_batch("PRAGMA trusted_schema = OFF;")?;
-    Ok(connection)
-}
-
-fn check_integrity(connection: &Connection) -> Result<(), Error> {
-    let result: String = connection.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
-    if result == "ok" { Ok(()) } else { Err(Error::BadCopy) }
-}
-
-#[derive(PartialEq)]
-struct Meta {
-    has_manifest: bool,
-    needs_key_file: bool,
-    vault_id: Id,
-    salt: [u8; SALT_LEN],
-    cost: Cost,
-    key: Vec<u8>,
-}
-
-impl Meta {
-    fn read(connection: &Connection) -> Result<Self, Error> {
-        let application_id: i32 = connection.pragma_query_value(None, "application_id", |r| r.get(0))?;
-        if application_id != APPLICATION_ID {
-            return Err(Error::NotAVault);
-        }
-        let format: i32 = connection.pragma_query_value(None, "user_version", |r| r.get(0))?;
-        let (has_manifest, needs_key_file) = match format {
-            OLD_FORMAT => (false, false),
-            OLD_FORMAT_WITH_KEY_FILE => (false, true),
-            FORMAT => (true, false),
-            FORMAT_WITH_KEY_FILE => (true, true),
-            _ => return Err(Error::NewerFormat),
-        };
-        let sql = "SELECT vault_id, salt, memory_kib, passes, lanes, key FROM meta";
-        Ok(connection.query_row(sql, [], |r| {
-            Ok(Meta {
-                has_manifest,
-                needs_key_file,
-                vault_id: r.get(0)?,
-                salt: r.get(1)?,
-                cost: Cost { memory_kib: r.get(2)?, passes: r.get(3)?, lanes: r.get(4)? },
-                key: r.get(5)?,
-            })
-        })?)
-    }
-
-    fn unlock(&self, password: &str, key_file: Option<&Key>) -> Result<Key, Error> {
-        let key_file = key_file.filter(|_| self.needs_key_file);
-        if self.needs_key_file && key_file.is_none() {
-            return Err(Error::NeedsKeyFile);
-        }
-        let master = crypto::derive_key(password, &self.salt, self.cost, key_file)?;
-        Ok(Key::from_slice(&crypto::decrypt(&master, &self.key_context(), &self.key)?)?)
-    }
-
-    /// Differs by format: a vault cannot be passed off as an old one to skip its manifest.
-    fn key_context(&self) -> Vec<u8> {
-        if self.has_manifest { key_context(&self.vault_id) } else { [b"lacre/1/key/", &self.vault_id[..]].concat() }
-    }
-
-    fn check_manifest(&self, connection: &Connection, key: &Key, found: [u8; 32]) -> Result<(), Error> {
-        if !self.has_manifest {
-            return Ok(());
-        }
-        let sealed: Vec<u8> =
-            connection.query_row("SELECT data FROM manifest", [], |r| r.get(0)).map_err(|_| Error::Tampered)?;
-        match crypto::decrypt(key, &manifest_context(&self.vault_id), &sealed) {
-            Ok(expected) if **expected == found => Ok(()),
-            _ => Err(Error::Tampered),
-        }
-    }
-}
-
-fn store_key(
-    tx: &Transaction,
-    vault_id: &Id,
-    key: &Key,
-    password: &str,
-    key_file: Option<&Key>,
-    cost: Cost,
-) -> Result<(), Error> {
-    let salt: [u8; SALT_LEN] = crypto::random_bytes()?;
-    let master = crypto::derive_key(password, &salt, cost, key_file)?;
-    tx.pragma_update(None, "user_version", if key_file.is_some() { FORMAT_WITH_KEY_FILE } else { FORMAT })?;
-    let sealed = crypto::encrypt(&master, &key_context(vault_id), key.as_bytes())?;
-    tx.execute(
-        "INSERT OR REPLACE INTO meta (id, vault_id, salt, memory_kib, passes, lanes, key)
-         VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6)",
-        params![vault_id, salt, cost.memory_kib, cost.passes, cost.lanes, sealed],
-    )?;
-    Ok(())
-}
-
-/// Authenticates the whole set of items: each one alone cannot tell that another is gone or old.
-fn seal(tx: &Transaction, vault_id: &Id, key: &Key) -> Result<(), Error> {
-    let data = crypto::encrypt(key, &manifest_context(vault_id), &digest(tx)?)?;
-    tx.execute_batch(
-        "CREATE TABLE IF NOT EXISTS manifest (id INTEGER PRIMARY KEY CHECK (id = 1), data BLOB NOT NULL) STRICT",
-    )?;
-    tx.execute("INSERT OR REPLACE INTO manifest (id, data) VALUES (1, ?1)", [data])?;
-    Ok(())
-}
-
-const ITEMS: &str = "SELECT id, data FROM items ORDER BY id";
-
-fn digest(connection: &Connection) -> Result<[u8; 32], Error> {
-    let mut hash = Sha256::new();
-    let mut query = connection.prepare(ITEMS)?;
-    let mut rows = query.query([])?;
-    while let Some(row) = rows.next()? {
-        add_to_digest(&mut hash, &row.get(0)?, row.get_ref(1)?.as_blob().map_err(rusqlite::Error::from)?);
-    }
-    Ok(hash.finalize().into())
-}
-
-fn add_to_digest(hash: &mut Sha256, id: &Id, data: &[u8]) {
-    hash.update(id);
-    hash.update((data.len() as u64).to_le_bytes());
-    hash.update(data);
-}
-
-fn read_items(connection: &Connection, key: &Key) -> Result<Vec<(Id, Item)>, Error> {
-    read_items_with(connection, key, |_| {})
-}
-
-fn read_items_with(connection: &Connection, key: &Key, mut each: impl FnMut(usize)) -> Result<Vec<(Id, Item)>, Error> {
-    let tx = connection.unchecked_transaction()?;
-    let mut hash = Sha256::new();
-    let mut query = tx.prepare(ITEMS)?;
-    let mut rows = query.query([])?;
-    let mut items = Vec::new();
-    while let Some(row) = rows.next()? {
-        let id: Id = row.get(0)?;
-        let data: Vec<u8> = row.get(1)?;
-        add_to_digest(&mut hash, &id, &data);
-        items.push((id, open_item(key, &id, &data)?));
-        each(items.len());
-    }
-    Meta::read(&tx)?.check_manifest(&tx, key, hash.finalize().into())?;
-    Ok(items)
-}
-
-fn seal_item(key: &Key, id: &Id, item: &Item) -> Result<Vec<u8>, crypto::Error> {
-    crypto::encrypt(key, &item_context(id), &item.to_bytes())
-}
-
-fn open_item(key: &Key, id: &Id, data: &[u8]) -> Result<Item, crypto::Error> {
-    let plain = crypto::decrypt(key, &item_context(id), data)?;
-    Item::from_bytes(&plain).map_err(|_| crypto::Error::Unopened)
-}
-
-fn key_context(vault_id: &Id) -> Vec<u8> {
-    [b"keepo/2/key/", &vault_id[..]].concat()
-}
-
-fn manifest_context(vault_id: &Id) -> Vec<u8> {
-    [b"keepo/2/manifest/", &vault_id[..]].concat()
-}
-
-fn item_context(id: &Id) -> Vec<u8> {
-    [b"lacre/1/item/", &id[..]].concat()
-}
-
 #[cfg(test)]
 mod tests {
+    use super::format::FORMAT;
     use super::*;
     use crate::core::keyfile;
     use crate::core::model::{Content, Entry, Kind, OldPassword};

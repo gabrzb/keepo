@@ -7,11 +7,10 @@ use jiff::Timestamp;
 use jiff::civil::DateTime;
 use jiff::tz::TimeZone;
 
+use super::format::{Meta, check_integrity, connect_read_only, read_items, read_items_with};
 use super::partial::PartialFile;
 use super::retention::Keep;
-use super::{
-    EXTENSIONS, Error, Meta, Vault, check_integrity, connect_read_only, read_items, read_items_with, retention,
-};
+use super::{EXTENSIONS, Error, Vault, retention};
 use crate::core::crypto::Key;
 use crate::core::model::Item;
 

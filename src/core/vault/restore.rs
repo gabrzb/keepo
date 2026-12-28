@@ -3,9 +3,10 @@ use std::{fs, io};
 
 use jiff::Timestamp;
 
+use super::Error;
 use super::backup::file_name;
+use super::format::{Meta, check_integrity, connect_read_only, read_items};
 use super::partial::PartialFile;
-use super::{Error, Meta, check_integrity, connect_read_only, read_items};
 use crate::core::crypto::Key;
 
 pub fn restore(

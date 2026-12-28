@@ -1,5 +1,6 @@
 use std::fs::{self, File};
 use std::io;
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -94,6 +95,12 @@ impl Default for KnownVault {
     }
 }
 
+impl Settings {
+    /// The size the pages are drawn for.
+    pub const USUAL_TEXT_SIZE: u32 = 14;
+    pub const TEXT_SIZES: RangeInclusive<u32> = 12..=20;
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
@@ -107,7 +114,7 @@ impl Default for Settings {
             start: Start::Home,
             last_page: Page::Home,
             theme: Theme::Contrast,
-            text_size: 14,
+            text_size: Settings::USUAL_TEXT_SIZE,
             reduce_motion: false,
             password_length: 18,
             password_symbols: true,

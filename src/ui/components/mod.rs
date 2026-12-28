@@ -29,8 +29,42 @@ pub use sidebar::{sidebar, title};
 pub use split::{name_side, section, split};
 pub use toggles::{segmented, stepper, switch};
 
+use rune::Color;
+
+use crate::ui::theme;
+
+/// The dark half of a page, with the names, or the light one, with the secrets.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Side {
     Identity,
     Secret,
+}
+
+impl Side {
+    pub fn ink(self) -> Color {
+        self.pick(theme::text_on_identity, theme::text_on_secret)
+    }
+
+    pub fn muted(self) -> Color {
+        self.pick(theme::text_on_identity_muted, theme::text_on_secret_muted)
+    }
+
+    pub fn border(self) -> Color {
+        self.pick(theme::border_on_identity, theme::border_on_secret)
+    }
+
+    pub fn raised(self) -> Color {
+        self.pick(theme::surface_raised_identity, theme::surface_raised_secret)
+    }
+
+    pub fn focus(self) -> Color {
+        self.pick(theme::focus, theme::focus_on_secret)
+    }
+
+    fn pick(self, identity: fn() -> Color, secret: fn() -> Color) -> Color {
+        match self {
+            Side::Identity => identity(),
+            Side::Secret => secret(),
+        }
+    }
 }

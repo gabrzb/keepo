@@ -6,7 +6,8 @@ use super::{backdrop, bar, empty, entries, phone_search, plain_area};
 use crate::core::health::Problem;
 use crate::core::model::{Content, Entry, Id, Item, Kind};
 use crate::ui::components::{Side, Tone, bracket, button, info_button, key_on_ring, search_field};
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme::{self, BODY};
 use crate::ui::{format, icons, layout};
 

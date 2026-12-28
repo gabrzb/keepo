@@ -3,7 +3,8 @@ use rune::{El, ScrollSpec, Tx, col, el, row, text};
 use crate::core::model::{Id, Kind, TRASH_DAYS};
 use crate::ui::components::{Side, Tone, button, disabled, field, icon_button, labeled, password_rules};
 use crate::ui::dialog::Dialog;
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, TITLE};
 use crate::ui::{format, icons, info, layout};
 
@@ -261,12 +262,11 @@ fn old_passwords(session: &Session, id: Id) -> El {
 }
 
 fn destinations(session: &Session, kind: Kind) -> El {
-    let mut folders: Vec<_> = session.folders(kind).map(|(id, name)| (Some(*id), name.to_string())).collect();
-    folders.sort_by_cached_key(|(_, name)| format::fold(name));
-    folders.push((None, "Sem pasta".into()));
+    let mut folders = session.folder_choices(kind);
+    folders.push((None, format::NO_FOLDER.into()));
     let mut all = col().key("destinations").gap(8.0).max_h(320.0).scroll(ScrollSpec::default());
     for (id, name) in folders {
-        let key = format!("to-{}", id.map_or("none".into(), |id| format::hex(&id)));
+        let key = format!("to-{}", format::folder_key(id));
         all = all
             .child(button(Tone::QuietOnSecret, &key, None, &name).on_press(move |s: &mut State| s.move_selected(id)));
     }

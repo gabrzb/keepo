@@ -34,18 +34,20 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+pub const KEY_LEN: usize = 32;
+
 #[derive(Clone)]
-pub struct Key(Zeroizing<[u8; 32]>);
+pub struct Key(Zeroizing<[u8; KEY_LEN]>);
 
 impl Key {
     pub fn random() -> Result<Self, Error> {
-        let mut bytes = Zeroizing::new([0; 32]);
+        let mut bytes = Zeroizing::new([0; KEY_LEN]);
         getrandom::fill(&mut *bytes).map_err(|_| Error::NoRandomness)?;
         Ok(Key(bytes))
     }
 
     pub fn from_slice(bytes: &[u8]) -> Result<Self, Error> {
-        let mut key = Zeroizing::new([0; 32]);
+        let mut key = Zeroizing::new([0; KEY_LEN]);
         if bytes.len() != key.len() {
             return Err(Error::Unopened);
         }
@@ -76,7 +78,7 @@ impl Cost {
         if !accepted {
             return Err(Error::InvalidCost);
         }
-        Params::new(self.memory_kib, self.passes, self.lanes, Some(32)).map_err(|_| Error::InvalidCost)
+        Params::new(self.memory_kib, self.passes, self.lanes, Some(KEY_LEN)).map_err(|_| Error::InvalidCost)
     }
 }
 
@@ -97,7 +99,7 @@ pub fn derive_key(password: &str, salt: &[u8; SALT_LEN], cost: Cost, file: Optio
     memory.try_reserve_exact(params.block_count()).map_err(|_| Error::OutOfMemory)?;
     memory.resize(params.block_count(), Block::new());
 
-    let mut key = Zeroizing::new([0; 32]);
+    let mut key = Zeroizing::new([0; KEY_LEN]);
     let result = Argon2::new_with_secret(file.map_or(&[], Key::as_bytes), Algorithm::Argon2id, Version::V0x13, params)
         .and_then(|argon| argon.hash_password_into_with_memory(normalized.as_bytes(), salt, &mut *key, &mut memory));
     memory.iter_mut().for_each(Zeroize::zeroize);
@@ -213,7 +215,7 @@ mod tests {
 
     #[test]
     fn argon2id_matches_the_reference_implementation() {
-        let params = Params::new(65536, 2, 1, Some(32)).unwrap();
+        let params = Params::new(65536, 2, 1, Some(KEY_LEN)).unwrap();
         let mut out = [0; 32];
         Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
             .hash_password_into(b"password", b"somesalt", &mut out)

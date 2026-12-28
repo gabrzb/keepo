@@ -4,7 +4,7 @@ use std::path::Path;
 
 use zeroize::Zeroizing;
 
-use super::crypto::Key;
+use super::crypto::{KEY_LEN, Key};
 use super::vault::Error;
 use super::vault::partial::{create_private, sync_folder_of};
 
@@ -47,7 +47,7 @@ pub fn read(path: &Path) -> Result<Key, Error> {
 
 fn parse(bytes: &[u8]) -> Option<Key> {
     let digits = std::str::from_utf8(bytes).ok()?.strip_prefix(HEADER)?.trim_end().as_bytes();
-    let mut key = Zeroizing::new([0; 32]);
+    let mut key = Zeroizing::new([0; KEY_LEN]);
     if digits.len() != key.len() * 2 {
         return None;
     }

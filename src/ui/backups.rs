@@ -1,12 +1,13 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use rune::{FileDialogOptions, Tx};
 
-use super::state::{BACKUP_CELLS, Session, State};
+use super::session::{BACKUP_CELLS, Session, locked};
+use super::state::State;
 use crate::core::settings::KnownVault;
 use crate::core::vault::backup::Backup;
 use crate::core::vault::retention::{Keep, is_due};
@@ -22,7 +23,7 @@ fn write(
     progress: impl Fn(usize, usize),
 ) -> Result<Vec<Backup>, Error> {
     let (snapshot, archive) = {
-        let mut vault = vault.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut vault = locked(&vault);
         (vault.snapshot()?, vault.archive()?)
     };
     drop(vault);
@@ -72,16 +73,14 @@ impl State {
             directory: self.backup_folder(),
             ..Default::default()
         };
-        tx.open_folder(options, move |state: &mut State, result, _| match result {
-            Ok(Some(folder)) => {
+        tx.open_folder(options, move |state: &mut State, result, _| {
+            if let Some(folder) = state.picked(result) {
                 let known = state.settings.remember(&state.path);
                 known.backup_folder = Some(folder);
                 known.automatic_backup |= turn_on;
                 state.save_settings();
                 state.refresh_backups();
             }
-            Ok(None) => {}
-            Err(e) => state.fail(format!("Não foi possível abrir a janela de pastas: {e}")),
         });
     }
 
@@ -92,7 +91,7 @@ impl State {
         let owner = Arc::downgrade(&vault);
         self.run(
             move || {
-                let archive = vault.lock().unwrap_or_else(PoisonError::into_inner).archive()?;
+                let archive = locked(&vault).archive()?;
                 drop(vault);
                 archive.list(&folder)
             },

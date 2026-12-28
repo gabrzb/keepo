@@ -4,7 +4,8 @@ use rune::{Cursor, Drag, El, Phase, ScrollSpec, Tx, col, el, row, text};
 use crate::core::generator::{MAX_LENGTH, MAX_WORDS, MIN_LENGTH, MIN_WORDS, Options};
 use crate::core::model::Kind;
 use crate::ui::components::{Dial, Scale, Side, Tone, button, icon_button, info_button, segmented, stepper, switch};
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, DISPLAY, TITLE};
 use crate::ui::{format, icons, layout};
 
