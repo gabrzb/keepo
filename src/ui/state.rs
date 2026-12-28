@@ -12,6 +12,7 @@ use zeroize::Zeroizing;
 use super::dialog::Dialog;
 use super::editor::Editor;
 use super::files;
+use super::format;
 use super::jobs::Jobs;
 use super::layout;
 use super::unlocking::Unlocking;
@@ -541,6 +542,13 @@ impl Session {
             Item::Folder { name, kind } if *kind == wanted => Some((id, name.as_str())),
             _ => None,
         })
+    }
+
+    /// Sorted by name.
+    pub fn folder_choices(&self, wanted: Kind) -> Vec<(Option<Id>, String)> {
+        let mut folders: Vec<_> = self.folders(wanted).map(|(id, name)| (Some(*id), name.to_string())).collect();
+        folders.sort_by_cached_key(|(_, name)| format::fold(name));
+        folders
     }
 
     pub fn total(&self, kind: Option<Kind>) -> usize {

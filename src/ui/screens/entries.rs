@@ -259,14 +259,12 @@ fn plain(entries: &[(&Id, &Entry)]) -> Vec<Row> {
 }
 
 fn by_folder(session: &Session, kind: Kind, entries: &[(&Id, &Entry)]) -> Vec<Row> {
-    let mut folders: Vec<(Option<Id>, String)> =
-        session.folders(kind).map(|(id, name)| (Some(*id), name.to_string())).collect();
+    let mut folders = session.folder_choices(kind);
     if folders.is_empty() {
         return plain(entries);
     }
-    folders.sort_by_cached_key(|(_, name)| format::fold(name));
     let known: HashSet<Id> = folders.iter().filter_map(|(id, _)| *id).collect();
-    folders.push((None, "Sem pasta".into()));
+    folders.push((None, format::NO_FOLDER.into()));
     let mut rows = Vec::new();
     for (index, (id, name)) in folders.into_iter().enumerate() {
         let inside: Vec<Id> = entries
@@ -303,7 +301,7 @@ fn list(rows: Vec<Row>) -> El {
             row_height(),
             move |_: &State, i| {
                 match &keys[i] {
-                    Row::Folder { id, .. } => format!("folder-{}", folder_key(*id)),
+                    Row::Folder { id, .. } => format!("folder-{}", format::folder_key(*id)),
                     Row::Entry { id, .. } => format!("entry-{}", format::hex(id)),
                     Row::Gap(index) => format!("gap-{index}"),
                 }
@@ -331,10 +329,6 @@ fn list(rows: Vec<Row>) -> El {
         .pb(24.0)
         .scroll(ScrollSpec::default())
         .child(rows)
-}
-
-fn folder_key(id: Option<Id>) -> String {
-    id.map_or("none".into(), |id| format::hex(&id))
 }
 
 fn folder(session: &Session, id: Option<Id>, name: &str, count: usize, warned: usize) -> El {
