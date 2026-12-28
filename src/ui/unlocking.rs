@@ -150,7 +150,10 @@ impl Unlocking {
             return None;
         };
         let at = |span| smooth(part(self.now - since, span));
-        Some((Door { spin: at(SPIN), retracted: at(RETRACT), open: at(SWING), light: at(LIGHT), near: at(NEAR) }, typed))
+        Some((
+            Door { spin: at(SPIN), retracted: at(RETRACT), open: at(SWING), light: at(LIGHT), near: at(NEAR) },
+            typed,
+        ))
     }
 
     /// Moves the film and tells whether it needs another frame.

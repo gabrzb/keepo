@@ -95,8 +95,7 @@ pub fn new_button(kind: Option<Kind>) -> El {
     } else {
         button(Tone::PrimaryOnSecret, "new", Some(&icons::PLUS), label).help("Ctrl+N")
     };
-    button
-        .on_press(move |s: &mut State, tx: &mut Tx| s.new_entry(kind.unwrap_or(Kind::Password), None, tx))
+    button.on_press(move |s: &mut State, tx: &mut Tx| s.new_entry(kind.unwrap_or(Kind::Password), None, tx))
 }
 
 /// Notes are searched inside their text; passwords are never matched against a search.
@@ -137,7 +136,8 @@ pub fn view(state: &State, session: &Session, kind: Option<Kind>) -> El {
         if !layout::compact() {
             return col().h_full().child(bar(search, actions)).child(content);
         }
-        let mut below = row().key("bar").role("toolbar").h(layout::BOTTOM_BAR).px(16.0).gap(8.0).center_y().justify_end();
+        let mut below =
+            row().key("bar").role("toolbar").h(layout::BOTTOM_BAR).px(16.0).gap(8.0).center_y().justify_end();
         below = below.fill(theme::surface_navigation());
         let below = below.children(actions.into_iter().map(|action| action.h(48.0).px(8.0).grow(1.0)));
         col()
@@ -153,12 +153,7 @@ pub fn view(state: &State, session: &Session, kind: Option<Kind>) -> El {
     if entries.is_empty() && !state.search.text.is_empty() {
         let clear =
             button(Tone::QuietOnSecret, "clear", None, "Limpar busca").on_press(|s: &mut State| s.search = line());
-        let nothing = empty(
-            &icons::MAGNIFYING_GLASS,
-            theme::pin_setting(),
-            "Nada achado",
-            [clear],
-        );
+        let nothing = empty(&icons::MAGNIFYING_GLASS, theme::pin_setting(), "Nada achado", [clear]);
         return frame(toolbar(state, session, kind), plain_area(nothing));
     }
     let open = session.open.and_then(|id| Some((id, session.entry(&id)?)));
@@ -212,21 +207,24 @@ fn toolbar(state: &State, session: &Session, kind: Option<Kind>) -> Vec<El> {
         let mut all = vec![label];
         if !selected.is_empty() {
             all.push(
-                button(if layout::compact() { Tone::PrimaryOnIdentity } else { Tone::PrimaryOnSecret }, "move", None, "Mover para")
-                    .on_press(move |s: &mut State| s.ask(Dialog::MoveTo(kind))),
+                button(
+                    if layout::compact() { Tone::PrimaryOnIdentity } else { Tone::PrimaryOnSecret },
+                    "move",
+                    None,
+                    "Mover para",
+                )
+                .on_press(move |s: &mut State| s.ask(Dialog::MoveTo(kind))),
             );
         }
         all.push(done);
         return all;
     }
-    let organize = button(quiet(), "organize", Some(&icons::CHECK_CIRCLE), "Organizar").on_press(
-        |s: &mut State| {
-            if let Some(session) = &mut s.session {
-                session.close_entry();
-                session.selected = Some(HashSet::new());
-            }
-        },
-    );
+    let organize = button(quiet(), "organize", Some(&icons::CHECK_CIRCLE), "Organizar").on_press(|s: &mut State| {
+        if let Some(session) = &mut s.session {
+            session.close_entry();
+            session.selected = Some(HashSet::new());
+        }
+    });
     let mut all = vec![organize, new_folder(kind)];
     all.extend((!layout::compact()).then(|| new_button(Some(kind))));
     all
@@ -280,8 +278,10 @@ fn by_folder(session: &Session, kind: Kind, entries: &[(&Id, &Entry)]) -> Vec<Ro
         let warned = inside.iter().filter(|id| session.problems.contains_key(*id)).count();
         rows.push(Row::Folder { id, name, count, warned });
         if !session.collapsed.contains(&id) {
-            rows.extend(inside.into_iter().enumerate().map(|(order, id)| {
-                Row::Entry { id, order, hung: Some(Hung { last: order + 1 == count }) }
+            rows.extend(inside.into_iter().enumerate().map(|(order, id)| Row::Entry {
+                id,
+                order,
+                hung: Some(Hung { last: order + 1 == count }),
             }));
         }
         rows.push(Row::Gap(index));
@@ -448,10 +448,22 @@ fn entry_row(state: &State, session: &Session, id: Id, entry: &Entry, order: usi
     let end = list_width()
         + match (is_open, problem.is_some()) {
             (true, _) => REACH,
-            (_, true) => if compact { -22.0 } else { -32.0 },
+            (_, true) => {
+                if compact {
+                    -22.0
+                } else {
+                    -32.0
+                }
+            }
             _ => 0.0,
         };
-    let copy_left = if compact { list_width() + 10.0 } else if problem.is_some() && !is_open { end - 37.0 } else { 363.0 };
+    let copy_left = if compact {
+        list_width() + 10.0
+    } else if problem.is_some() && !is_open {
+        end - 37.0
+    } else {
+        363.0
+    };
     let mut pin = row()
         .key("name-pin")
         .role("button")
@@ -562,7 +574,8 @@ pub fn opened(head: El, lines: Vec<El>, buttons: Vec<El>, delete: El, main: Opti
             .gap(16.0)
             .child(row().gap(8.0).children(buttons.into_iter().chain([delete]).map(small)))
             .children(main.map(|main| main.h(52.0)));
-        let body = body.grow(1.0).min_h(0.0).px(16.0).pt(18.0).child(head).child(col().w_full().pt(16.0).children(lines));
+        let body =
+            body.grow(1.0).min_h(0.0).px(16.0).pt(18.0).child(head).child(col().w_full().pt(16.0).children(lines));
         return page.fill(theme::surface_secret()).child(body).child(foot);
     }
     let foot = row().w_full().mt(32.0).gap(8.0).children(buttons).child(el().grow(1.0)).child(delete);
@@ -634,13 +647,23 @@ pub fn open_entry(state: &State, session: &Session, id: Id, entry: &Entry) -> El
         .on_press(move |s: &mut State, tx: &mut Tx| s.copy(id, tx));
     let mut lines = Vec::new();
     if secret.is_empty() {
-        lines.push(detail_line("Senha", text("Sem senha").font(VALUE).color(theme::text_on_secret_muted()), Vec::new()));
+        lines.push(detail_line(
+            "Senha",
+            text("Sem senha").font(VALUE).color(theme::text_on_secret_muted()),
+            Vec::new(),
+        ));
     } else {
         // Out of the accessibility tree, so it only leaves through the copy button.
         let value = if shown {
             detail_value(secret).key("secret").a11y_hidden()
         } else {
-            let taken = if layout::compact() { 52.0 } else if stacked { 190.0 } else { 420.0 };
+            let taken = if layout::compact() {
+                52.0
+            } else if stacked {
+                190.0
+            } else {
+                420.0
+            };
             let dots = "•".repeat(state.teeth(secret).min(((width - taken) / DOT_PITCH) as usize));
             text(dots).font(DOTS.tracking(4.0)).color(theme::text_on_secret()).truncate().a11y_hidden()
         };
@@ -722,4 +745,3 @@ pub fn edit_buttons(id: Id) -> [El; 2] {
             .on_press(move |s: &mut State| s.ask(Dialog::DeleteEntry(id))),
     ]
 }
-

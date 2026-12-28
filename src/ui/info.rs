@@ -8,7 +8,8 @@ pub fn about(state: &State) -> Option<(&'static str, String)> {
         return None;
     };
     if state.editor.active {
-        let text = "Guardar a chave 2FA junta a senha e o segundo fator no mesmo cofre: quem abrir o cofre terá os dois.";
+        let text =
+            "Guardar a chave 2FA junta a senha e o segundo fator no mesmo cofre: quem abrir o cofre terá os dois.";
         return (state.editor.kind == Kind::Password).then(|| ("Chave 2FA", text.into()));
     }
     let days = format!("Um registro excluído fica aqui por {TRASH_DAYS} dias e depois some de vez.");

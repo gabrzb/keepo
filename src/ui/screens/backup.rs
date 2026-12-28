@@ -93,7 +93,8 @@ pub fn view(state: &State, session: &Session) -> El {
 }
 
 fn back_up_button(tone: Tone, session: &Session) -> El {
-    let make = button(tone, "backup", Some(&icons::ARCHIVE), if session.backing_up { "Gravando" } else { "Fazer backup" });
+    let make =
+        button(tone, "backup", Some(&icons::ARCHIVE), if session.backing_up { "Gravando" } else { "Fazer backup" });
     if session.backing_up { disabled(make) } else { make.on_press(|s: &mut State| s.back_up(false)) }
 }
 
@@ -107,7 +108,12 @@ fn progress(session: &Session) -> El {
         .a11y_hidden()
         .opacity(if session.backing_up { 1.0 } else { 0.0 })
         .opacity_motion(Curve::tween(0.8, Easing::EASE_IN))
-        .child(el().key("filled").h(4.0).fill(theme::text_on_identity()).animated_width(reach, Curve::tween(0.4, Easing::LINEAR)))
+        .child(
+            el().key("filled")
+                .h(4.0)
+                .fill(theme::text_on_identity())
+                .animated_width(reach, Curve::tween(0.4, Easing::LINEAR)),
+        )
 }
 
 /// Each copy in the folder, the newest one in front.
@@ -128,8 +134,7 @@ fn copies(state: &State, session: &Session, [width, least]: [f32; 2]) -> El {
     }
     let compact = layout::compact();
     let automatic = state.automatic_backup();
-    let current =
-        backups.iter().position(|(backup, _)| session.backup_open == Some(backup.taken)).unwrap_or_default();
+    let current = backups.iter().position(|(backup, _)| session.backup_open == Some(backup.taken)).unwrap_or_default();
     let (row, open) = if compact { (40.0, 104.0) } else { (42.0, 124.0) };
     let ([left, right, floor], [spare_top, spare_left, spare_right, spare_floor]) =
         if compact { ([4.0, 7.0, 2.3], [2.0, 1.0, 1.9, 1.4]) } else { ([14.0, 30.0, 6.0], [3.0, 4.0, 8.0, 2.0]) };
@@ -167,11 +172,12 @@ fn copies(state: &State, session: &Session, [width, least]: [f32; 2]) -> El {
     let back = if automatic { 100.0 } else { 60.0 };
     let size = [width, least.max(taken + back)];
     let places = places(size, &frames);
-    let mut all = el()
-        .key("copies")
-        .role("list")
-        .size(size[0], size[1])
-        .child(corridor(size, &frames, theme::corridor_end(), false));
+    let mut all = el().key("copies").role("list").size(size[0], size[1]).child(corridor(
+        size,
+        &frames,
+        theme::corridor_end(),
+        false,
+    ));
     for (k, (backup, when)) in backups.iter().enumerate() {
         let light = k == current || k < recent.max(1);
         let ink = if backup.state == Copy::Corrupt {
@@ -222,7 +228,13 @@ fn copy_row(backup: &Backup, when: &str, current: bool, ink: Color, [left, top, 
             .child(text(when).font(BODY).color(ink).truncate().grow(1.0).min_w(0.0).a11y_hidden())
             .child(text(detail).font(BODY).color(ink).a11y_hidden());
     }
-    let title = if !compact { DISPLAY } else if when.chars().count() > 24 { BODY } else { TITLE };
+    let title = if !compact {
+        DISPLAY
+    } else if when.chars().count() > 24 {
+        BODY
+    } else {
+        TITLE
+    };
     let mut line = line.role("listitem").child(
         col()
             .grow(1.0)
@@ -257,7 +269,9 @@ fn keep(state: &State, width: f32, [left, top, right, bottom]: Place) -> El {
         .size(half * 2.0, bottom - top)
         .gap(12.0)
         .center()
-        .child(text(label).font(if layout::compact() { BODY } else { VALUE }).color(theme::text_on_safe()).a11y_hidden())
+        .child(
+            text(label).font(if layout::compact() { BODY } else { VALUE }).color(theme::text_on_safe()).a11y_hidden(),
+        )
         .child(fit(segmented(
             Side::Identity,
             "backup-keep",
@@ -301,7 +315,7 @@ fn no_copies(session: &Session, size: [f32; 2]) -> El {
         .collect();
     let (margin, over) = if compact { (12.0, 14.0) } else { (24.0, 46.0) };
     let inside = [width - margin - over, front - if compact { 24.0 } else { 36.0 }];
-    let mut pen = Pen::new();
+    let mut pen = Pen::default();
     pen.dashed(&rounded(1.0, 1.0, inside[0] - 2.0, inside[1] - 2.0, [14.0; 2]), 2.0, 10.0, theme::text_on_safe());
     let ink = theme::text_on_safe();
     let words = col()
@@ -312,16 +326,19 @@ fn no_copies(session: &Session, size: [f32; 2]) -> El {
     let content = if compact {
         col().px(16.0).justify_center().gap(16.0).child(words).child(make.h(52.0).w_full())
     } else {
-        row().px(28.0).center_y().justify_between().child(words).child(row().gap(12.0).center_y().child(info_button()).child(make.h(56.0).px(24.0)))
+        row()
+            .px(28.0)
+            .center_y()
+            .justify_between()
+            .child(words)
+            .child(row().gap(12.0).center_y().child(info_button()).child(make.h(56.0).px(24.0)))
     };
-    el().size(width, height)
-        .child(corridor(size, &frames, theme::corridor_end(), true))
-        .child(
-            el().absolute(margin, if compact { 12.0 } else { 20.0 })
-                .size(inside[0], inside[1])
-                .child(canvas(pen.shape).size(inside[0], inside[1]).absolute(0.0, 0.0).a11y_hidden())
-                .child(content.absolute(0.0, 0.0).size(inside[0], inside[1])),
-        )
+    el().size(width, height).child(corridor(size, &frames, theme::corridor_end(), true)).child(
+        el().absolute(margin, if compact { 12.0 } else { 20.0 })
+            .size(inside[0], inside[1])
+            .child(canvas(pen.shape).size(inside[0], inside[1]).absolute(0.0, 0.0).a11y_hidden())
+            .child(content.absolute(0.0, 0.0).size(inside[0], inside[1])),
+    )
 }
 
 fn place(session: &Session, folder: &Path) -> El {

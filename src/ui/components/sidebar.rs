@@ -68,14 +68,7 @@ pub fn sidebar(state: &State, session: &Session, current: Page) -> El {
                 .motion(BOLT)
                 .a11y_hidden(),
         )
-        .child(
-            row()
-                .h(56.0)
-                .px(12.0)
-                .pb(8.0)
-                .center_y()
-                .child(logo()),
-        )
+        .child(row().h(56.0).px(12.0).pb(8.0).center_y().child(logo()))
         .child(item(Page::Home, &icons::HOUSE, muted, None))
         .child(line("line-1"))
         .child(item(Page::All, &icons::ROWS, muted, kinds(None)))

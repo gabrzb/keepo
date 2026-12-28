@@ -39,15 +39,26 @@ impl Padlock {
     fn body(&self, pen: &mut Pen) {
         let (x, round) = (self.center - self.width / 2.0, self.unit * 0.13);
         for side in [-1.0, 1.0] {
-            let collar = pen::rect(self.center + side * self.unit * 0.31 - self.unit * 0.1, self.top - self.unit * 0.035, self.unit * 0.2, self.unit * 0.06);
+            let collar = pen::rect(
+                self.center + side * self.unit * 0.31 - self.unit * 0.1,
+                self.top - self.unit * 0.035,
+                self.unit * 0.2,
+                self.unit * 0.06,
+            );
             pen.poly(&collar, theme::pin_misaligned());
         }
         let entry = self.unit * 0.17;
-        pen.poly(&pen::rect(self.center - entry, self.bottom() - 1.0, entry * 2.0, self.unit * 0.036), theme::pin_misaligned());
+        pen.poly(
+            &pen::rect(self.center - entry, self.bottom() - 1.0, entry * 2.0, self.unit * 0.036),
+            theme::pin_misaligned(),
+        );
         pen.poly(&pen::rounded(x, self.top, self.width, self.height, [round, round]), theme::pin_password());
         let band = self.unit * 0.035;
         for edge in [x + self.unit * 0.1, x + self.width - self.unit * 0.1 - band] {
-            pen.poly(&pen::rounded(edge, self.top + self.unit * 0.13, band, self.height - self.unit * 0.26, [band / 2.0; 2]), theme::pin_misaligned());
+            pen.poly(
+                &pen::rounded(edge, self.top + self.unit * 0.13, band, self.height - self.unit * 0.26, [band / 2.0; 2]),
+                theme::pin_misaligned(),
+            );
         }
     }
 }
@@ -55,7 +66,7 @@ impl Padlock {
 /// The closed padlock beside the list of vaults.
 pub fn padlock(width: f32, height: f32) -> El {
     let padlock = Padlock::new(width, height);
-    let mut pen = Pen::new();
+    let mut pen = Pen::default();
     padlock.shackle(&mut pen);
     padlock.body(&mut pen);
     canvas(pen.shape).key("padlock").size(width, height).a11y_hidden()

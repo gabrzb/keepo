@@ -13,11 +13,13 @@ pub struct Pen {
     pub upright: bool,
 }
 
-impl Pen {
-    pub fn new() -> Self {
+impl Default for Pen {
+    fn default() -> Self {
         Pen { shape: Shape::new(), shift: [0.0, 0.0], scale: [1.0, 1.0], upright: false }
     }
+}
 
+impl Pen {
     fn at(&self, [x, y]: Point) -> Point {
         let [x, y] = if self.upright { [y, x] } else { [x, y] };
         [self.shift[0] + x * self.scale[0], self.shift[1] + y * self.scale[1]]
@@ -36,14 +38,6 @@ impl Pen {
     pub fn poly(&mut self, points: &[Point], color: Color) {
         let path = self.trace(Path::new(), points).close();
         self.draw(|shape| shape.fill_path(&path, color));
-    }
-
-    /// A polygon whose corners are rounded by `round`.
-    pub fn soft(&mut self, points: &[Point], round: f32, color: Color) {
-        let path = self.trace(Path::new(), points).close();
-        let style = StrokeStyle::new().with_join(LineJoin::Round);
-        let width = round * 2.0 * self.scale[0];
-        self.draw(|shape| shape.fill_path(&path, color).stroke_path_styled(&path, width, &style, color));
     }
 
     pub fn pierced(&mut self, points: &[Point], hole: &[Point], color: Color) {
@@ -99,6 +93,6 @@ pub fn mix(from: f32, to: f32, share: f32) -> f32 {
 }
 
 pub fn chance(k: usize, seed: f64) -> f32 {
-    let s = ((k + 1) as f64 * 127.1 + seed * 311.7).sin() * 43_758.5453;
+    let s = ((k + 1) as f64 * 127.1 + seed * 311.7).sin() * 43_758.545_3;
     (s - s.floor()) as f32
 }

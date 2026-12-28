@@ -135,8 +135,7 @@ impl State {
                 }
             }
             Dialog::EmptyTrash => {
-                let all: Vec<Id> =
-                    self.session.iter().flat_map(|session| session.trash()).map(|(id, _)| id).collect();
+                let all: Vec<Id> = self.session.iter().flat_map(|session| session.trash()).map(|(id, _)| id).collect();
                 if self.apply(Vec::new(), &all) {
                     self.tell("Lixeira vazia");
                 }
@@ -322,10 +321,9 @@ impl State {
                             state.close_session(tx);
                         }
                         state.tell(match kept {
-                            Some(path) => format!(
-                                "Backup restaurado. O cofre anterior ficou em {}",
-                                format::short_path(&path)
-                            ),
+                            Some(path) => {
+                                format!("Backup restaurado. O cofre anterior ficou em {}", format::short_path(&path))
+                            }
                             None => "Backup restaurado".into(),
                         });
                     }

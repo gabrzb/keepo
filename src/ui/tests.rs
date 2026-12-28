@@ -463,7 +463,9 @@ fn a_new_vault_needs_a_strong_password_typed_twice() {
 
 #[test]
 fn larger_text_grows_only_as_far_as_the_window_allows() {
-    for (size, text, zoom) in [((1100.0, 660.0), 20, 1.0), ((1920.0, 1080.0), 20, 20.0 / 14.0), ((1920.0, 1080.0), 12, 12.0 / 14.0)] {
+    for (size, text, zoom) in
+        [((1100.0, 660.0), 20, 1.0), ((1920.0, 1080.0), 20, 20.0 / 14.0), ((1920.0, 1080.0), 12, 12.0 / 14.0)]
+    {
         let dir = TempDir::new();
         let mut state = State::default();
         state.settings.text_size = text;
@@ -1135,7 +1137,18 @@ fn the_trash_hides_restores_and_finally_drops_entries() {
 #[test]
 fn the_bolt_slides_to_the_row_of_the_current_page() {
     let mut app = App::open(demo::items());
-    for name in ["Geral", "Todos os registros", "Senhas", "Notas segredo", "Wifi", "Gerador", "Backup", "Segurança", "Lixeira", "Preferências"] {
+    for name in [
+        "Geral",
+        "Todos os registros",
+        "Senhas",
+        "Notas segredo",
+        "Wifi",
+        "Gerador",
+        "Backup",
+        "Segurança",
+        "Lixeira",
+        "Preferências",
+    ] {
         let row = format!("page-{name}");
         app.click(&row);
         assert_eq!(app.rt.presented("bolt").unwrap().0, app.rt.presented(&row).unwrap().0, "{name}");
@@ -1283,7 +1296,8 @@ fn on_a_phone_nothing_covers_a_name_or_a_button() {
     demo::fill(&mut state, &dir, demo::items());
     let mut app = App { rt: Runtime::new(state, view, (390.0, 844.0), Env::new(true, 1.0)), dir, clock: 0.0 };
     app.settle();
-    let rect = |app: &App, key: &str| app.rt.elements().into_iter().find(|e| e.key.as_deref() == Some(key)).unwrap().rect;
+    let rect =
+        |app: &App, key: &str| app.rt.elements().into_iter().find(|e| e.key.as_deref() == Some(key)).unwrap().rect;
 
     app.rt.update(|s, tx| {
         s.go(Screen::Page(Page::All), tx);

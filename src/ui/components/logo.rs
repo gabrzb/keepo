@@ -32,11 +32,6 @@ pub fn logo() -> El {
     let letters = LETTERS.map(|d| (d, ink)).into_iter();
     let shape = letters
         .chain(PINS.map(|(d, color)| (d, Color::srgb(color))))
-        .fold(Shape::new(), |shape, (d, color)| {
-            shape.fill_path_with(&Path::from_svg(d), FillRule::EvenOdd, color)
-        });
-    canvas(shape.view_box(457.0, 98.0))
-        .size(114.25, 24.5)
-        .role("img")
-        .label("Keepo")
+        .fold(Shape::new(), |shape, (d, color)| shape.fill_path_with(&Path::from_svg(d), FillRule::EvenOdd, color));
+    canvas(shape.view_box(457.0, 98.0)).size(114.25, 24.5).role("img").label("Keepo")
 }

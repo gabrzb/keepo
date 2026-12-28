@@ -17,9 +17,7 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         f.write_str(match self {
-            Error::UnknownFormat => {
-                "Não reconheci este CSV. Exporte de novo pelo navegador ou gerenciador de senhas"
-            }
+            Error::UnknownFormat => "Não reconheci este CSV. Exporte de novo pelo navegador ou gerenciador de senhas",
             Error::NotUtf8 => "O arquivo não está em UTF-8. Exporte de novo sem abrir em planilha",
         })
     }
@@ -147,8 +145,10 @@ mod tests {
 
     #[test]
     fn firefox_keeps_its_dates() {
-        let plan = run("\"url\",\"username\",\"password\",\"httpRealm\",\"formActionOrigin\",\"guid\",\"timeCreated\",\"timeLastUsed\",\"timePasswordChanged\"\n\
-            \"https://www.site.example\",\"u\",\"p\",,\"https://site.example\",\"{g}\",\"1500000000000\",\"1600000000000\",\"1550000000000\"\n");
+        let plan = run(
+            "\"url\",\"username\",\"password\",\"httpRealm\",\"formActionOrigin\",\"guid\",\"timeCreated\",\"timeLastUsed\",\"timePasswordChanged\"\n\
+            \"https://www.site.example\",\"u\",\"p\",,\"https://site.example\",\"{g}\",\"1500000000000\",\"1600000000000\",\"1550000000000\"\n",
+        );
         let entry = entries(&plan)[0];
         assert_eq!((entry.name.as_str(), entry.created, entry.updated), ("site.example", 1_500_000_000, 1_550_000_000));
     }
@@ -167,14 +167,16 @@ mod tests {
 
     #[test]
     fn safari_keeps_an_unreadable_code_in_the_notes() {
-        let plan = run("\u{feff}Title,URL,Username,Password,Notes,OTPAuth\nA,https://a.example,u,p,oi,otpauth://totp/x\n");
+        let plan =
+            run("\u{feff}Title,URL,Username,Password,Notes,OTPAuth\nA,https://a.example,u,p,oi,otpauth://totp/x\n");
         assert_eq!(plan.extras, 1);
         assert_eq!(login(entries(&plan)[0]).3, "oi\nTOTP: otpauth://totp/x");
     }
 
     #[test]
     fn bitwarden_logins_notes_and_folders() {
-        let plan = run("folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n\
+        let plan =
+            run("folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n\
             Casa,,login,A,,pin: 1,0,https://a.example,u,p,\n\
             Casa,,login,B,,,0,https://b.example,u,p,\n\
             Casa,,note,Alarme,90218,,0,,,,\n\
@@ -189,9 +191,11 @@ mod tests {
 
     #[test]
     fn keepassxc_groups_lose_the_root() {
-        let plan = run("\"Group\",\"Title\",\"Username\",\"Password\",\"URL\",\"Notes\",\"TOTP\",\"Icon\",\"Last Modified\",\"Created\"\n\
+        let plan = run(
+            "\"Group\",\"Title\",\"Username\",\"Password\",\"URL\",\"Notes\",\"TOTP\",\"Icon\",\"Last Modified\",\"Created\"\n\
             \"Root/Trabalho\",\"A\",\"u\",\"p\",\"https://a.example\",\"\",\"\",\"0\",\"2024-01-02T03:04:05Z\",\"2023-01-02T03:04:05Z\"\n\
-            \"Root\",\"B\",\"u\",\"p\",\"\",\"\",\"\",\"0\",\"\",\"\"\n");
+            \"Root\",\"B\",\"u\",\"p\",\"\",\"\",\"\",\"0\",\"\",\"\"\n",
+        );
         assert!(matches!(&plan.save[0].1, Item::Folder { name, .. } if name == "Trabalho"));
         assert_eq!(entries(&plan)[0].updated, 1_704_164_645);
         assert_eq!(entries(&plan)[1].folder, None);

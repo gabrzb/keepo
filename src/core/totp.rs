@@ -17,8 +17,7 @@ pub struct Totp {
 impl Totp {
     pub fn parse(text: &str) -> Option<Self> {
         let text = text.trim();
-        let mut totp =
-            Totp { secret: Zeroizing::default(), algorithm: Algorithm::Sha1, digits: 6, period: 30 };
+        let mut totp = Totp { secret: Zeroizing::default(), algorithm: Algorithm::Sha1, digits: 6, period: 30 };
         let Some((scheme, rest)) = text.split_once("://") else {
             totp.secret = base32(text)?;
             return Some(totp);
@@ -119,9 +118,16 @@ mod tests {
         assert_eq!(code(" gezd gnbv-GY3T QOJQ gezd gnbv gy3t qojq== "), code(KEY));
         assert_eq!(code(&format!("OTPAUTH://TOTP/A:b?issuer=A&Secret={KEY}%3D%3D")), code(KEY));
         for bad in [
-            "", "=", "0189", "senha!", "otpauth://totp/x", "otpauth://totp/x?issuer=a",
-            "otpauth://hotp/x?secret=GEZDGNBV&counter=1", "https://totp/x?secret=GEZDGNBV",
-            "otpauth://totp/x?secret=GEZDGNBV&period=0", "otpauth://totp/x?secret=GEZDGNBV&digits=99",
+            "",
+            "=",
+            "0189",
+            "senha!",
+            "otpauth://totp/x",
+            "otpauth://totp/x?issuer=a",
+            "otpauth://hotp/x?secret=GEZDGNBV&counter=1",
+            "https://totp/x?secret=GEZDGNBV",
+            "otpauth://totp/x?secret=GEZDGNBV&period=0",
+            "otpauth://totp/x?secret=GEZDGNBV&digits=99",
             "otpauth://totp/x?secret=GEZDGNBV&algorithm=MD5",
         ] {
             assert!(code(bad).is_none(), "{bad}");

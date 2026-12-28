@@ -286,10 +286,28 @@ mod tests {
     #[test]
     fn portuguese_phrases_are_weak_for_a_vault() {
         for weak in [
-            "deusefiel", "batatinha123", "euteamo123", "felizaniversario", "senhadobanco",
-            "FelizAniversario", "feliz aniversário", "f3l1z4n1v3rs4r10", "oirasrevinazilef", "eu te amo",
-            "coração", "flamengo2024", "minhasenhaforte", "jesuscristo1", "maria e joão", "cachorro-quente",
-            "ventilador123", "paralelepípedo", "Ordem e Progresso", "eu-te-amo-muito", "nossa senhora aparecida", "otorrinolaringologista",
+            "deusefiel",
+            "batatinha123",
+            "euteamo123",
+            "felizaniversario",
+            "senhadobanco",
+            "FelizAniversario",
+            "feliz aniversário",
+            "f3l1z4n1v3rs4r10",
+            "oirasrevinazilef",
+            "eu te amo",
+            "coração",
+            "flamengo2024",
+            "minhasenhaforte",
+            "jesuscristo1",
+            "maria e joão",
+            "cachorro-quente",
+            "ventilador123",
+            "paralelepípedo",
+            "Ordem e Progresso",
+            "eu-te-amo-muito",
+            "nossa senhora aparecida",
+            "otorrinolaringologista",
         ] {
             assert!(!is_strong_master(weak), "{weak}");
         }
@@ -320,8 +338,14 @@ mod tests {
     fn every_generated_phrase_can_guard_a_vault() {
         use crate::core::generator::{MIN_WORDS, Options, generate};
         let options = Options {
-            length: 0, lower: true, upper: false, digits: false, symbols: false,
-            skip_lookalikes: false, by_words: true, words: MIN_WORDS,
+            length: 0,
+            lower: true,
+            upper: false,
+            digits: false,
+            symbols: false,
+            skip_lookalikes: false,
+            by_words: true,
+            words: MIN_WORDS,
         };
         for _ in 0..100 {
             let phrase = generate(&options).unwrap();

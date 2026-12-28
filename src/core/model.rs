@@ -20,6 +20,7 @@ pub enum Kind {
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[expect(clippy::large_enum_variant, reason = "almost every item is an entry")]
 pub enum Item {
     Folder { name: String, kind: Kind },
     Entry(Entry),
@@ -82,8 +83,14 @@ pub enum Content {
         #[serde(default, skip_serializing_if = "is_blank")]
         totp: Zeroizing<String>,
     },
-    Note { text: Zeroizing<String> },
-    Wifi { security: String, password: Zeroizing<String>, notes: Zeroizing<String> },
+    Note {
+        text: Zeroizing<String>,
+    },
+    Wifi {
+        security: String,
+        password: Zeroizing<String>,
+        notes: Zeroizing<String>,
+    },
 }
 
 fn is_blank(text: &Zeroizing<String>) -> bool {
@@ -168,7 +175,15 @@ mod tests {
         let Item::Entry(entry) = note("x") else { unreachable!() };
         assert_eq!(entry.days_left(0), None);
         let entry = Entry { deleted: Some(1000), ..entry };
-        for (now, left) in [(0, 30), (1000, 30), (1001, 30), (1000 + DAY, 29), (1000 + 30 * DAY - 1, 1), (1000 + 30 * DAY, 0), (i64::MAX / 2, 0)] {
+        for (now, left) in [
+            (0, 30),
+            (1000, 30),
+            (1001, 30),
+            (1000 + DAY, 29),
+            (1000 + 30 * DAY - 1, 1),
+            (1000 + 30 * DAY, 0),
+            (i64::MAX / 2, 0),
+        ] {
             assert_eq!(entry.days_left(now), Some(left), "{now}");
         }
     }

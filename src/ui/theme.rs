@@ -1,7 +1,7 @@
 use std::cell::Cell;
 
-use rune::tok::TextStyle;
 use rune::Color;
+use rune::tok::TextStyle;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Palette {

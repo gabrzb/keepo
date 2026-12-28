@@ -58,14 +58,15 @@ pub fn field(
     if let Some(glyph) = glyph {
         boxed = boxed.child(icon(glyph, 18.0).color(look.muted));
     }
-    let mut input = text_input(edit, if edit.is_secure() && !edit.is_revealed() && !edit.text.is_empty() { DOTS } else { BODY })
-        .key(key)
-        .label(label)
-        .color(look.ink)
-        .placeholder(hint, look.muted)
-        .grow(1.0)
-        .on_submit(|s: &mut State, tx: &mut Tx| s.submit(tx))
-        .on_edit(lens);
+    let mut input =
+        text_input(edit, if edit.is_secure() && !edit.is_revealed() && !edit.text.is_empty() { DOTS } else { BODY })
+            .key(key)
+            .label(label)
+            .color(look.ink)
+            .placeholder(hint, look.muted)
+            .grow(1.0)
+            .on_submit(|s: &mut State, tx: &mut Tx| s.submit(tx))
+            .on_edit(lens);
     input = if edit.is_single_line() {
         // The whole box takes the tap, not only the line of text.
         input.single_line().h_full().align_y(Align::Center)

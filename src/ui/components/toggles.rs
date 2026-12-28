@@ -1,9 +1,9 @@
 use rune::{El, Spring, Tx, el, row, text};
 
 use super::{Side, button::icon_button};
-use crate::ui::{icons, layout};
 use crate::ui::state::State;
 use crate::ui::theme::{self, BODY};
+use crate::ui::{icons, layout};
 
 const QUICK: Spring = Spring::new(0.25, 0.1);
 
@@ -23,13 +23,11 @@ pub fn switch(side: Side, key: &str, label: &str, on: bool, flip: impl Fn(&mut S
         .focus_ring(3.0, 1.0, theme::focus())
         .motion(QUICK)
         .on_press(flip)
-        .child(
-            el().key("knob")
-                .size(20.0, 20.0)
-                .absolute(if on { 21.0 } else { 3.0 }, 3.0)
-                .radius(10.0)
-                .fill(if on { knob } else { theme::surface_raised_secret() }),
-        )
+        .child(el().key("knob").size(20.0, 20.0).absolute(if on { 21.0 } else { 3.0 }, 3.0).radius(10.0).fill(if on {
+            knob
+        } else {
+            theme::surface_raised_secret()
+        }))
 }
 
 pub fn segmented<T: Copy + PartialEq + 'static>(
@@ -122,7 +120,6 @@ pub fn stepper(
         )
         .child(text(value).font(BODY).color(ink))
         .child(
-            icon_button(&format!("{key}-more"), &icons::PLUS, "Aumentar", ink)
-                .on_press(move |s: &mut State| up(s, 1)),
+            icon_button(&format!("{key}-more"), &icons::PLUS, "Aumentar", ink).on_press(move |s: &mut State| up(s, 1)),
         )
 }

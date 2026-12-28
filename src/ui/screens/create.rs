@@ -7,8 +7,7 @@ use crate::ui::unlocking::Door;
 use crate::ui::{icons, layout};
 
 const READING: rune::tok::TextStyle = rune::tok::TextStyle::new(15.0, 400.0).lh(22.0);
-const LOST: &str =
-    "Não existe recuperação de senha. Quem esquecer a senha do cofre perde tudo o que está nele, inclusive nos backups.";
+const LOST: &str = "Não existe recuperação de senha. Quem esquecer a senha do cofre perde tudo o que está nele, inclusive nos backups.";
 
 pub fn view(state: &State) -> El {
     if layout::compact() {
@@ -23,13 +22,13 @@ pub fn view(state: &State) -> El {
                 s.skip_unlocking(tx);
             })
             .child(film(state, &door, typed)),
-        None => Safe::new().view(state, side(true), &Door::default(), None),
+        None => Safe::in_window().view(state, side(true), &Door::default(), None),
     }
 }
 
 /// The door of the safe opens onto the page of the new vault, which is drawn under this.
 pub fn film(state: &State, door: &Door, typed: usize) -> El {
-    Safe::new().view(state, side(false), door, Some(typed)).inert().a11y_hidden()
+    Safe::in_window().view(state, side(false), door, Some(typed)).inert().a11y_hidden()
 }
 
 fn side(live: bool) -> El {
@@ -61,11 +60,7 @@ fn phone(state: &State) -> El {
     let form = &state.form;
     let side = Side::Identity;
     let create = button(Tone::PrimaryOnIdentity, "save", None, if state.busy { "Criando" } else { "Criar cofre" });
-    let create = if state.busy {
-        disabled(create)
-    } else {
-        create.on_press(|s: &mut State, tx: &mut Tx| s.create(tx))
-    };
+    let create = if state.busy { disabled(create) } else { create.on_press(|s: &mut State, tx: &mut Tx| s.create(tx)) };
     col()
         .key("create-side")
         .w_full()
@@ -104,10 +99,7 @@ fn phone(state: &State) -> El {
                 }))
                 .child(text("Mostrar senha").font(BODY).color(theme::text_on_identity()).a11y_hidden()),
         )
-        .child(
-            row().gap(12.0).pt(8.0).child(create).child(
-                button(Tone::QuietOnIdentity, "back", None, "Voltar")
-                    .on_press(|s: &mut State| s.show(Screen::Vaults)),
-            ),
-        )
+        .child(row().gap(12.0).pt(8.0).child(create).child(
+            button(Tone::QuietOnIdentity, "back", None, "Voltar").on_press(|s: &mut State| s.show(Screen::Vaults)),
+        ))
 }

@@ -66,7 +66,14 @@ pub fn view(session: &Session) -> El {
         .child(drawing)
         .child(el().absolute(0.0, dial.ground()).size(width, height).fill(theme::surface_identity()))
         .children(grips)
-        .child(col().w_full().h(dial.knob_top()).px(margin).pt(16.0).child(row().w_full().justify_between().child(mode).child(info_button())))
+        .child(
+            col()
+                .w_full()
+                .h(dial.knob_top())
+                .px(margin)
+                .pt(16.0)
+                .child(row().w_full().justify_between().child(mode).child(info_button())),
+        )
         .child(
             col()
                 .w_full()

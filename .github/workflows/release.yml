@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: ./release.sh --check "$TAG"
         env:
           TAG: ${{ github.ref_name }}
@@ -49,9 +49,9 @@ jobs:
       # The AppImages must not depend on FUSE in the runner.
       APPIMAGE_EXTRACT_AND_RUN: 1
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install the rune command line
         run: |
           rev=$(sed -n 's/^rev = "\(.*\)"$/\1/p' Cargo.toml)
@@ -91,7 +91,7 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers xvfb ./dist/*.deb
           xvfb-run packaging/smoke.sh keepo
           xvfb-run packaging/smoke.sh ./dist/*.AppImage
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-linux
           path: dist/
@@ -104,9 +104,9 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install the rune command line
         run: |
           rev=$(sed -n 's/^rev = "\(.*\)"$/\1/p' Cargo.toml)
@@ -127,7 +127,7 @@ jobs:
           hdiutil detach "$RUNNER_TEMP/dmg"
           codesign --verify --deep --strict "$RUNNER_TEMP/Keepo.app"
           packaging/smoke.sh "$RUNNER_TEMP/Keepo.app/Contents/MacOS/keepo"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-macos
           path: dist/
@@ -146,9 +146,9 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo build --release --locked
       - name: Package
         run: |
@@ -164,7 +164,7 @@ jobs:
           if ($tag) { gh release download $tag --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP\previous" }
       - name: Install, open, update and uninstall the package
         run: packaging\smoke.ps1 (Get-Item dist\*-setup.exe) (Get-Item "$env:RUNNER_TEMP\previous\*-setup.exe" -ErrorAction Ignore)
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-windows
           path: dist/
@@ -178,9 +178,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal --target aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install the rune command line
         run: |
           rev=$(sed -n 's/^rev = "\(.*\)"$/\1/p' Cargo.toml)
@@ -194,8 +194,28 @@ jobs:
           # Outside tags it keeps the debug key, and the name says so: the real one cannot update over it.
           [ "$GITHUB_EVENT_NAME" = push ] || version_suffix=-debug
           mv "$RUNNER_TEMP"/apk/*.apk "dist/Keepo-$version-android-arm64${version_suffix:-}.apk"
-      # Apart from the build, so that no dependency's build script runs with the secrets.
-      # A rehearsal signs a copy and leaves it out of the package.
+      # Not "package-...": only the signed one is published.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-android
+          path: dist/
+          if-no-files-found: error
+
+  # Its own machine, so that no action or build script of the job above ever runs next to the secrets.
+  # A rehearsal signs a copy and leaves it out of the package.
+  android-sign:
+    name: Android (signature)
+    needs: android
+    if: ${{ !cancelled() && needs.android.result == 'success' }}
+    # Pinned: this image brings the Android SDK, with apksigner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-android
+          path: dist
       - name: Sign
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -224,13 +244,13 @@ jobs:
           echo "$certs"
           actual=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<<"$certs" | sort -u)
           [ "$actual" = "$expected" ] || fail "the APK is not signed with the certificate in android/signing-cert.sha256"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-android
           path: dist/
           if-no-files-found: error
 
-  # Apart from the job above, so that the emulator action never runs next to the secrets.
+  # Apart from the job that packages, because it needs a build for the emulator.
   android-smoke:
     name: Android (emulator)
     needs: tests
@@ -238,9 +258,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal --target x86_64-linux-android
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install the rune command line
         run: |
           rev=$(sed -n 's/^rev = "\(.*\)"$/\1/p' Cargo.toml)
@@ -252,7 +272,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install, open and update the package
-        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           arch: x86_64
@@ -267,12 +287,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal
       - run: |
           mkdir licenses
           packaging/licenses.sh >licenses/THIRD-PARTY-LICENSES.txt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: licenses
           path: licenses/
@@ -280,7 +300,7 @@ jobs:
 
   publish:
     name: Draft release
-    needs: [linux, macos, windows, android, android-smoke, licenses]
+    needs: [linux, macos, windows, android-sign, android-smoke, licenses]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -293,13 +313,13 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: package-*
           merge-multiple: true
           path: dist
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: licenses
           path: licenses

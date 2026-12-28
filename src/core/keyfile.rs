@@ -52,8 +52,8 @@ fn parse(bytes: &[u8]) -> Option<Key> {
         return None;
     }
     let digit = |byte: u8| char::from(byte).to_digit(16);
-    for (out, pair) in key.iter_mut().zip(digits.chunks_exact(2)) {
-        *out = (digit(pair[0])? << 4 | digit(pair[1])?) as u8;
+    for (out, [high, low]) in key.iter_mut().zip(digits.as_chunks().0) {
+        *out = (digit(*high)? << 4 | digit(*low)?) as u8;
     }
     Key::from_slice(&*key).ok()
 }

@@ -78,8 +78,7 @@ impl LoginLock {
 
     pub fn view(&self, pose: &Pose, failed: bool) -> El {
         let [up, down] = self.parting(pose);
-        let mut pen = Pen::new();
-        pen.shift = [0.0, down];
+        let mut pen = Pen { shift: [0.0, down], ..Pen::default() };
         pen.poly(&rect(0.0, self.line, self.width, self.channel - self.line), theme::pin_hole());
         pen.poly(&rect(0.0, self.channel, self.width, self.height - self.channel), theme::surface_identity());
 
@@ -100,7 +99,8 @@ impl LoginLock {
         let round = if self.ceiling > 0.0 { self.pin / 2.0 } else { 0.0 };
         for slot in 0..self.slots {
             let (center, base, tip) = place(slot);
-            let track = rounded(center - self.pin / 2.0, self.ceiling, self.pin, self.line - self.ceiling, [round, 0.0]);
+            let track =
+                rounded(center - self.pin / 2.0, self.ceiling, self.pin, self.line - self.ceiling, [round, 0.0]);
             pen.poly(&track, theme::pin_track());
             draw_spring(&mut pen, center, self.pin, self.ceiling, base - self.driver);
             draw_driver(&mut pen, center, self.pin, base, self.driver);

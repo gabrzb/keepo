@@ -1,6 +1,6 @@
 # Keepo
 
-[![CI](https://github.com/gabrzb/password-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/gabrzb/password-manager/actions/workflows/ci.yml)
+[![CI](https://github.com/gabrzb/keepo/actions/workflows/ci.yml/badge.svg)](https://github.com/gabrzb/keepo/actions/workflows/ci.yml)
 
 A desktop password manager that works offline. Passwords, notes and Wi-Fi networks live in one encrypted file, wherever you choose to keep it. There is no account and no server.
 
@@ -31,7 +31,7 @@ It has had no external audit. The interface is in Brazilian Portuguese only. See
 
 ## Installation
 
-Download the file for your system from the [releases page](https://github.com/gabrzb/password-manager/releases). If there is no release there yet, [build from source](#building-from-source).
+Download the file for your system from the [releases page](https://github.com/gabrzb/keepo/releases). If there is no release there yet, [build from source](#building-from-source).
 
 | System | File | Needs |
 | --- | --- | --- |
@@ -67,8 +67,8 @@ On Windows, run `Get-FileHash Keepo-X.Y.Z-setup.exe` in PowerShell and compare t
 You need stable [Rust](https://rustup.rs) and a C compiler, which builds the bundled SQLite. An internet connection is only needed to download the dependencies.
 
 ```sh
-git clone https://github.com/gabrzb/password-manager.git
-cd password-manager
+git clone https://github.com/gabrzb/keepo.git
+cd keepo
 cargo build --release --locked
 ./target/release/keepo
 ```
@@ -162,7 +162,11 @@ src/ui/components/   parts shared by several screens
 
 ```sh
 cargo test --locked
+cargo fmt --all --check
+cargo clippy --locked --all-targets
 ```
+
+CI runs all three, and checks the dependencies for known vulnerabilities with `cargo audit`.
 
 The `inspect` feature adds ready-made scenes with a fictional vault. The images in this README come from them:
 

@@ -131,7 +131,7 @@ impl VaultLock {
     }
 
     pub fn view(&self, size: [f32; 2], pins: &[Pin], slide: f32) -> El {
-        let mut pen = Pen { upright: self.upright, ..Pen::new() };
+        let mut pen = Pen { upright: self.upright, ..Pen::default() };
         let edge = self.edge(pins);
         for k in 0..self.slots.max(pins.len()) {
             let round = if self.upright { 0.0 } else { self.pin / 2.0 };
@@ -149,7 +149,11 @@ impl VaultLock {
             draw_driver(&mut pen, center, self.pin, base, self.driver);
             draw_pin(&mut pen, center, self.pin, base, tip, pin.color);
         }
-        if self.upright { pen.shift[1] = slide } else { pen.shift[0] = slide }
+        if self.upright {
+            pen.shift[1] = slide
+        } else {
+            pen.shift[0] = slide
+        }
         let mut body = vec![[self.from, self.blade + self.height / 2.0]];
         body.extend(edge.line(self.from + self.height * TIP, self.to, self.blade));
         body.extend([[self.to, self.blade + self.height], [self.from + self.height * TIP, self.blade + self.height]]);
@@ -173,8 +177,20 @@ mod tests {
     #[test]
     fn a_pin_rides_the_key_without_entering_it_and_ends_in_its_cut() {
         let lock = VaultLock {
-            from: 20.0, to: 1066.0, line: 500.0, ceiling: 296.0, blade: 548.0, height: 92.0, bow: 110.0,
-            first: 76.0, step: 102.0, pin: 48.0, raise: 58.0, driver: 32.0, slots: 9, upright: false,
+            from: 20.0,
+            to: 1066.0,
+            line: 500.0,
+            ceiling: 296.0,
+            blade: 548.0,
+            height: 92.0,
+            bow: 110.0,
+            first: 76.0,
+            step: 102.0,
+            pin: 48.0,
+            raise: 58.0,
+            driver: 32.0,
+            slots: 9,
+            upright: false,
         };
         let pins: Vec<Pin> = (0..9).map(|k| Pin { color: theme::metal(), misaligned: k < 3 }).collect();
         let edge = lock.edge(&pins);

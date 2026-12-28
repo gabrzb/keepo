@@ -3,7 +3,9 @@ use rune::{El, ScrollSpec, Tx, col, row, text};
 use super::entries::line_button;
 use super::title_bar;
 use crate::core::model::{Id, Kind};
-use crate::ui::components::{Side, Tone, button, field, info_button, labeled, name_side, section, segmented, split, stepper, switch};
+use crate::ui::components::{
+    Side, Tone, button, field, info_button, labeled, name_side, section, segmented, split, stepper, switch,
+};
 use crate::ui::editor::Editor;
 use crate::ui::state::{Session, State};
 use crate::ui::theme::{self, BODY, TITLE};
@@ -17,9 +19,8 @@ pub fn view(state: &State, session: &Session) -> El {
     } else {
         (Tone::PrimaryOnSecret, Tone::QuietOnSecret)
     };
-    let save = button(main, "save", None, "Salvar")
-        .help("Ctrl+S")
-        .on_press(|s: &mut State, tx: &mut Tx| s.save_editor(tx));
+    let save =
+        button(main, "save", None, "Salvar").help("Ctrl+S").on_press(|s: &mut State, tx: &mut Tx| s.save_editor(tx));
     let cancel = button(quiet, "cancel", None, "Cancelar").on_press(|s: &mut State, tx: &mut Tx| {
         let screen = s.screen;
         s.go(screen, tx);
@@ -76,7 +77,11 @@ fn identity(editor: &Editor, session: &Session) -> El {
         }
         all = all.child(kinds);
     }
-    all = all.child(labeled(side, "Nome", tall(field(side, "name", None, "Nome", "", &editor.name, |s| &mut s.editor.name))));
+    all = all.child(labeled(
+        side,
+        "Nome",
+        tall(field(side, "name", None, "Nome", "", &editor.name, |s| &mut s.editor.name)),
+    ));
     if editor.kind == Kind::Password {
         all = all
             .child(labeled(
@@ -84,7 +89,11 @@ fn identity(editor: &Editor, session: &Session) -> El {
                 "Usuário ou e-mail",
                 tall(field(side, "detail", None, "Usuário ou e-mail", "", &editor.detail, |s| &mut s.editor.detail)),
             ))
-            .child(labeled(side, "Site", tall(field(side, "site", None, "Site", "", &editor.site, |s| &mut s.editor.site))));
+            .child(labeled(
+                side,
+                "Site",
+                tall(field(side, "site", None, "Site", "", &editor.site, |s| &mut s.editor.site)),
+            ));
     }
     if editor.kind == Kind::Wifi {
         all = all.child(labeled(
@@ -166,7 +175,18 @@ fn secret(editor: &Editor, session: &Session) -> El {
     }
     let label = if editor.kind == Kind::Note { "Texto" } else { "Anotações" };
     let notes = field(side, "notes", None, label, "", &editor.notes, |s| &mut s.editor.notes);
-    let notes = notes.h_fit().min_h(if editor.kind == Kind::Note { 420.0 } else if layout::compact() { 120.0 } else { 160.0 }).pt(12.0).pb(12.0).items_start();
+    let notes = notes
+        .h_fit()
+        .min_h(if editor.kind == Kind::Note {
+            420.0
+        } else if layout::compact() {
+            120.0
+        } else {
+            160.0
+        })
+        .pt(12.0)
+        .pb(12.0)
+        .items_start();
     all.child(labeled(side, label, notes))
 }
 
