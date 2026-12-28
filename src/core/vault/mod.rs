@@ -167,6 +167,7 @@ impl Vault {
         Ok(Meta::read(&connect_read_only(path)?)?.needs_key_file)
     }
 
+    #[cfg(test)]
     pub fn open(path: &Path, password: &str) -> Result<Self, Error> {
         Self::open_with(path, password, None)
     }

@@ -44,10 +44,6 @@ impl Safe {
         Safe { side, width, height, unit, shift }
     }
 
-    pub fn side(&self) -> f32 {
-        self.side
-    }
-
     fn place(&self, [x, y, width, height]: [f32; 4]) -> [f32; 4] {
         [self.shift[0] + x * self.unit, self.shift[1] + y * self.unit, width * self.unit, height * self.unit]
     }
