@@ -4,6 +4,8 @@ All notable changes to Keepo are listed here. The format follows Keep a Changelo
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Changed
 
 - New vault passwords must take many more guesses: a name with a year and a symbol, like `Joaopedro2015@`, is now refused. Existing vaults open as before.
