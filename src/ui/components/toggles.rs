@@ -97,10 +97,7 @@ pub fn stepper(
     value: &str,
     step: impl Fn(&mut State, i32) + Clone + 'static,
 ) -> El {
-    let (fill, border, ink) = match side {
-        Side::Identity => (theme::surface_raised_identity(), theme::border_on_identity(), theme::text_on_identity()),
-        Side::Secret => (theme::surface_raised_secret(), theme::border_on_secret(), theme::text_on_secret()),
-    };
+    let (fill, border, ink) = (side.raised(), side.border(), side.ink());
     let up = step.clone();
     row()
         .key(key)

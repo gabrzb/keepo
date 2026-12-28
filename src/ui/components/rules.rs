@@ -3,7 +3,7 @@ use rune::{El, col, icon, row, text};
 use super::Side;
 use crate::core::crypto::MasterRules;
 use crate::ui::icons;
-use crate::ui::theme::{self, BODY};
+use crate::ui::theme::BODY;
 
 pub const PHRASE_HINT: &str = "Ou use uma frase com quatro palavras que não combinam entre si.";
 
@@ -24,10 +24,7 @@ pub fn rule_label(label: &str, met: bool) -> String {
 
 /// What a new vault password needs, ticked off while it is typed.
 pub fn password_rules(side: Side, password: &str) -> El {
-    let (ink, muted) = match side {
-        Side::Identity => (theme::text_on_identity(), theme::text_on_identity_muted()),
-        Side::Secret => (theme::text_on_secret(), theme::text_on_secret_muted()),
-    };
+    let (ink, muted) = (side.ink(), side.muted());
     let item = |(label, met): (&str, bool)| {
         let (glyph, color) = if met { (&icons::CHECK_CIRCLE, ink) } else { (&icons::CIRCLE, muted) };
         row()

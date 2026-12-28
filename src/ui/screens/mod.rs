@@ -107,12 +107,8 @@ fn phone_search(search: El) -> El {
 
 /// An underlined setting. `wide` controls go under their label on a phone.
 fn setting_line(side: Side, label: &str, wide: bool, control: El) -> El {
-    let (ink, border) = match side {
-        Side::Identity => (theme::text_on_identity(), theme::border_on_identity()),
-        Side::Secret => (theme::text_on_secret(), theme::border_on_secret()),
-    };
     let compact = layout::compact();
-    let name = text(label).font(BODY).color(ink).a11y_hidden();
+    let name = text(label).font(BODY).color(side.ink()).a11y_hidden();
     let line = if wide && compact {
         col().pt(16.0).pb(14.0).gap(8.0).child(name).child(control.w_full())
     } else {
@@ -127,5 +123,5 @@ fn setting_line(side: Side, label: &str, wide: bool, control: El) -> El {
             .child(name)
             .child(control)
     };
-    line.key(format!("setting-{label}")).w_full().border_sides([0.0, 0.0, 1.0, 0.0], border)
+    line.key(format!("setting-{label}")).w_full().border_sides([0.0, 0.0, 1.0, 0.0], side.border())
 }
