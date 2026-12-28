@@ -179,12 +179,7 @@ fn summary(session: &Session) -> El {
     col()
         .key("summary")
         .gap(10.0)
-        .child(
-            text(title)
-                .font(if compact { HEADLINE } else { DISPLAY })
-                .color(theme::text_on_secret())
-                .truncate(),
-        )
+        .child(text(title).font(if compact { HEADLINE } else { DISPLAY }).color(theme::text_on_secret()).truncate())
         .children(action.map(|action| row().child(if compact { action.h(44.0) } else { action })))
 }
 
@@ -217,13 +212,9 @@ fn used(session: &Session, width: f32) -> El {
                 .center_y()
                 .child(icon(glyph(kind), 20.0).color(mark_color(kind)))
                 .child(
-                    col()
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .child(text(entry.name.clone()).font(BODY).color(ink).truncate())
-                        .child(
-                            text(format!("{verb} às {:02}:{:02}", time.hour(), time.minute())).font(BODY).color(muted),
-                        ),
+                    col().grow(1.0).min_w(0.0).child(text(entry.name.clone()).font(BODY).color(ink).truncate()).child(
+                        text(format!("{verb} às {:02}:{:02}", time.hour(), time.minute())).font(BODY).color(muted),
+                    ),
                 )
                 .child(
                     icon_button("copy", &icons::COPY, &format!("Copiar {}", entry.name), ink)

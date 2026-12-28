@@ -9,9 +9,9 @@ use super::editor::Editor;
 use super::layout;
 use super::state::{Form, Screen, Session, State, fresh_id};
 use super::unlocking::Unlocking;
-use crate::core::{crypto, keyfile};
 use crate::core::model::{Item, Kind};
 use crate::core::vault::{EXTENSIONS, Error, Vault};
+use crate::core::{crypto, keyfile};
 
 const FREE_ATTEMPTS: u32 = 3;
 const LONGEST_WAIT: u32 = 30;
@@ -213,11 +213,7 @@ impl State {
         if let Some(folder) = self.app_folder.clone() {
             return self.pick_vault(folder, tx);
         }
-        let options = FileDialogOptions {
-            title: "Buscar cofre".into(),
-            filters: vault_filter(),
-            ..Default::default()
-        };
+        let options = FileDialogOptions { title: "Buscar cofre".into(), filters: vault_filter(), ..Default::default() };
         tx.open_file(options, |state: &mut State, result, tx| match result {
             Ok(Some(path)) => state.choose_vault(&path, tx),
             Ok(None) => {}
@@ -248,7 +244,11 @@ impl State {
         }
         if self.settings.lock_on_minimize && (self.session.is_some() || self.busy) {
             self.computer_locked(tx);
-            self.tell(if self.app_folder.is_some() { "Cofre bloqueado ao sair do app" } else { "Cofre bloqueado ao minimizar" });
+            self.tell(if self.app_folder.is_some() {
+                "Cofre bloqueado ao sair do app"
+            } else {
+                "Cofre bloqueado ao minimizar"
+            });
         }
     }
 
@@ -290,7 +290,8 @@ impl State {
         let (Some(session), Some(seconds)) = (&mut self.session, self.settings.hide_shown_after_seconds) else {
             return false;
         };
-        let note = session.open.and_then(|id| session.entry(&id)).is_none_or(|entry| entry.content.kind() == Kind::Note);
+        let note =
+            session.open.and_then(|id| session.entry(&id)).is_none_or(|entry| entry.content.kind() == Kind::Note);
         if !session.shown || note {
             return false;
         }

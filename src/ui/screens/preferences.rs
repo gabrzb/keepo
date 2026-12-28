@@ -10,7 +10,8 @@ use crate::ui::{format, icons, layout};
 
 pub fn view(state: &State, session: &Session) -> El {
     let security = state.security_settings;
-    let list = col().key(if security { "security-list" } else { "list" }).w_full().h_full().scroll(ScrollSpec::default());
+    let list =
+        col().key(if security { "security-list" } else { "list" }).w_full().h_full().scroll(ScrollSpec::default());
     let tabs = segmented(
         Side::Identity,
         "preferences-tab",
@@ -19,8 +20,7 @@ pub fn view(state: &State, session: &Session) -> El {
         security,
         |s, on| s.security_settings = on,
     );
-    let (left, right) =
-        if security { (access(state, session), locks(state)) } else { (app(state), passwords(state)) };
+    let (left, right) = if security { (access(state, session), locks(state)) } else { (app(state), passwords(state)) };
     if layout::compact() {
         let key = || el().pt(24.0).pb(8.0).child(new_key(state, 84.0, layout::page_width() - 32.0));
         let light = col().w_full().px(16.0).pt(if security { 12.0 } else { 0.0 }).pb(32.0);
@@ -62,8 +62,7 @@ pub fn view(state: &State, session: &Session) -> El {
         .children((!security).then(|| delete(Side::Identity)));
     let first = if security { 84.0 } else { 264.0 };
     let light = col().grow(1.0).min_w(0.0).px(24.0).pt(first).pb(24.0).children(right);
-    let key =
-        (!security).then(|| new_key(state, KEY, width - half + OVER - 24.0).absolute(half - OVER, 88.0));
+    let key = (!security).then(|| new_key(state, KEY, width - half + OVER - 24.0).absolute(half - OVER, 88.0));
     list.child(el().w_full().child(row().w_full().child(dark).child(light)).children(key))
 }
 
@@ -77,58 +76,72 @@ fn app(state: &State) -> Vec<El> {
     let side = Side::Identity;
     let settings = &state.settings;
     let mut lines = vec![
-        setting_line(side, "Tema", true, segmented(
+        setting_line(
             side,
-            "theme",
             "Tema",
-            &[
-                (Theme::Contrast, "Contraste"),
-                (Theme::Light, "Claro"),
-                (Theme::Dark, "Escuro"),
-                (Theme::System, "Do sistema"),
-            ],
-            settings.theme,
-            |s, theme| {
-                s.settings.theme = theme;
-                s.save_settings();
-            },
-        )),
-        setting_line(side, "Tamanho do texto", false, stepper(
+            true,
+            segmented(
+                side,
+                "theme",
+                "Tema",
+                &[
+                    (Theme::Contrast, "Contraste"),
+                    (Theme::Light, "Claro"),
+                    (Theme::Dark, "Escuro"),
+                    (Theme::System, "Do sistema"),
+                ],
+                settings.theme,
+                |s, theme| {
+                    s.settings.theme = theme;
+                    s.save_settings();
+                },
+            ),
+        ),
+        setting_line(
             side,
-            "text-size",
             "Tamanho do texto",
-            &format!("{} px", settings.text_size),
-            |s, by| {
+            false,
+            stepper(side, "text-size", "Tamanho do texto", &format!("{} px", settings.text_size), |s, by| {
                 s.settings.text_size = s.settings.text_size.saturating_add_signed(by).clamp(12, 20);
                 s.save_settings();
-            },
-        )),
+            }),
+        ),
         toggle(side, "reduce-motion", "Reduzir movimento", settings.reduce_motion, |s| {
             s.settings.reduce_motion ^= true;
             s.save_settings();
         }),
-        setting_line(side, "Ordem das listas", false, segmented(
+        setting_line(
             side,
-            "order",
             "Ordem das listas",
-            &[(Order::Name, "Nome"), (Order::Recent, "Mais recentes")],
-            settings.order,
-            |s, order| {
-                s.settings.order = order;
-                s.save_settings();
-            },
-        )),
-        setting_line(side, "Ao abrir o cofre, mostrar", true, segmented(
+            false,
+            segmented(
+                side,
+                "order",
+                "Ordem das listas",
+                &[(Order::Name, "Nome"), (Order::Recent, "Mais recentes")],
+                settings.order,
+                |s, order| {
+                    s.settings.order = order;
+                    s.save_settings();
+                },
+            ),
+        ),
+        setting_line(
             side,
-            "start-page",
             "Ao abrir o cofre, mostrar",
-            &[(Start::Home, "Geral"), (Start::Passwords, "Senhas"), (Start::LastPage, "Última página")],
-            settings.start,
-            |s, start| {
-                s.settings.start = start;
-                s.save_settings();
-            },
-        )),
+            true,
+            segmented(
+                side,
+                "start-page",
+                "Ao abrir o cofre, mostrar",
+                &[(Start::Home, "Geral"), (Start::Passwords, "Senhas"), (Start::LastPage, "Última página")],
+                settings.start,
+                |s, start| {
+                    s.settings.start = start;
+                    s.save_settings();
+                },
+            ),
+        ),
     ];
     if state.app_folder.is_none() {
         lines.push(toggle(side, "start", "Abrir ao ligar o computador", state.start_on_login, State::toggle_start));
@@ -140,21 +153,27 @@ fn passwords(state: &State) -> Vec<El> {
     let side = Side::Secret;
     let options = state.default_options();
     let mut lines = vec![
-        setting_line(side, "Tamanho das senhas novas", false, stepper(
+        setting_line(
             side,
-            "password-length",
             "Tamanho das senhas novas",
-            &format::size(&options),
-            |s, by| s.set_defaults(|options| options.step(by)),
-        )),
-        setting_line(side, "Senhas novas", false, segmented(
+            false,
+            stepper(side, "password-length", "Tamanho das senhas novas", &format::size(&options), |s, by| {
+                s.set_defaults(|options| options.step(by))
+            }),
+        ),
+        setting_line(
             side,
-            "by-words",
             "Senhas novas",
-            &[(false, "Caracteres"), (true, "Palavras")],
-            options.by_words,
-            |s, on| s.set_defaults(|options| options.by_words = on),
-        )),
+            false,
+            segmented(
+                side,
+                "by-words",
+                "Senhas novas",
+                &[(false, "Caracteres"), (true, "Palavras")],
+                options.by_words,
+                |s, on| s.set_defaults(|options| options.by_words = on),
+            ),
+        ),
     ];
     if !options.by_words {
         lines.push(toggle(side, "new-symbols", "Incluir símbolos", options.symbols, |s| {
@@ -199,10 +218,13 @@ fn access(state: &State, session: &Session) -> Vec<El> {
         let on = session.has_key_file;
         let label = if on { "Deixar de exigir" } else { "Exigir um arquivo" };
         let change = tall(button(Tone::QuietOnIdentity, "key-file", None, label));
-        line("Arquivo-chave", change.on_press(move |s: &mut State, tx: &mut Tx| {
-            s.ask(if on { Dialog::RemoveKeyFile } else { Dialog::AddKeyFile });
-            tx.focus_when_shown("dialog-password", false);
-        }))
+        line(
+            "Arquivo-chave",
+            change.on_press(move |s: &mut State, tx: &mut Tx| {
+                s.ask(if on { Dialog::RemoveKeyFile } else { Dialog::AddKeyFile });
+                tx.focus_when_shown("dialog-password", false);
+            }),
+        )
     });
     [line("Senha do cofre", change)].into_iter().chain(key_file).chain([warn_old]).collect()
 }
@@ -214,43 +236,57 @@ fn locks(state: &State) -> Vec<El> {
     let line = |label: &str, control: El| setting_line(side, label, false, control);
     let minimizing = if state.app_folder.is_some() { "Bloquear ao sair do app" } else { "Bloquear ao minimizar" };
     vec![
-        setting_line(side, "Bloquear sem uso", true, segmented(
+        setting_line(
             side,
-            "autolock",
             "Bloquear sem uso",
-            &[(Some(1), "1 min"), (Some(5), "5 min"), (Some(30), "30 min"), (None, "Nunca")],
-            settings.lock_after_minutes,
-            |s, minutes| {
-                s.settings.lock_after_minutes = minutes;
+            true,
+            segmented(
+                side,
+                "autolock",
+                "Bloquear sem uso",
+                &[(Some(1), "1 min"), (Some(5), "5 min"), (Some(30), "30 min"), (None, "Nunca")],
+                settings.lock_after_minutes,
+                |s, minutes| {
+                    s.settings.lock_after_minutes = minutes;
+                    s.save_settings();
+                },
+            ),
+        ),
+        line(
+            minimizing,
+            switch(side, "lock-minimized", minimizing, settings.lock_on_minimize, |s, _| {
+                s.settings.lock_on_minimize ^= true;
                 s.save_settings();
-            },
-        )),
-        line(minimizing, switch(side, "lock-minimized", minimizing, settings.lock_on_minimize, |s, _| {
-            s.settings.lock_on_minimize ^= true;
-            s.save_settings();
-        })),
-        line("Limpar senha copiada", segmented(
-            side,
-            "clear-copy",
+            }),
+        ),
+        line(
             "Limpar senha copiada",
-            &[(Some(30), "30 s"), (Some(60), "1 min"), (None, "Nunca")],
-            settings.clear_copy_after_seconds,
-            |s, seconds| {
-                s.settings.clear_copy_after_seconds = seconds;
-                s.save_settings();
-            },
-        )),
-        line("Esconder senha mostrada", segmented(
-            side,
-            "hide-shown",
+            segmented(
+                side,
+                "clear-copy",
+                "Limpar senha copiada",
+                &[(Some(30), "30 s"), (Some(60), "1 min"), (None, "Nunca")],
+                settings.clear_copy_after_seconds,
+                |s, seconds| {
+                    s.settings.clear_copy_after_seconds = seconds;
+                    s.save_settings();
+                },
+            ),
+        ),
+        line(
             "Esconder senha mostrada",
-            &[(Some(15), "15 s"), (Some(30), "30 s"), (None, "Nunca")],
-            settings.hide_shown_after_seconds,
-            |s, seconds| {
-                s.settings.hide_shown_after_seconds = seconds;
-                s.save_settings();
-            },
-        )),
+            segmented(
+                side,
+                "hide-shown",
+                "Esconder senha mostrada",
+                &[(Some(15), "15 s"), (Some(30), "30 s"), (None, "Nunca")],
+                settings.hide_shown_after_seconds,
+                |s, seconds| {
+                    s.settings.hide_shown_after_seconds = seconds;
+                    s.save_settings();
+                },
+            ),
+        ),
     ]
 }
 

@@ -54,7 +54,10 @@ pub fn view(state: &State, session: &Session) -> El {
         let list = col().key("list").w_full().h_full().scroll(ScrollSpec::default());
         backdrop(list.child(warnings(state, session, &by_password(&found))))
     };
-    col().h_full().child(if layout::compact() { phone_search(search) } else { bar(search, [info_button()]) }).child(content)
+    col()
+        .h_full()
+        .child(if layout::compact() { phone_search(search) } else { bar(search, [info_button()]) })
+        .child(content)
 }
 
 type Warned<'a> = (Id, &'a Entry);
@@ -80,9 +83,7 @@ fn hung(state: &State, group: &[Warned], pins: Vec<El>, look: Hung) -> El {
     let teeth = state.teeth(password(group[0].1).unwrap_or_default());
     let middle = (height - key) / 2.0;
     let left = end + reach - key * 0.2;
-    let mut all = el().w_full().h(height).child(
-        bracket(group.len(), pitch, tall, reach).absolute(end, 0.0),
-    );
+    let mut all = el().w_full().h(height).child(bracket(group.len(), pitch, tall, reach).absolute(end, 0.0));
     for (k, pin) in pins.into_iter().enumerate() {
         all = all.child(pin.absolute(start, pitch * k as f32).size(end - start, tall));
     }
@@ -217,7 +218,9 @@ fn fix_button(tone: Tone, id: Id, entry: &Entry) -> El {
         move |s: &mut State, tx: &mut Tx| {
             s.edit_entry(id, tx);
             s.fill_generated();
-            s.tell("Senha nova sorteada. Troque no site antes de salvar aqui; a atual continua no cofre até você salvar.");
+            s.tell(
+                "Senha nova sorteada. Troque no site antes de salvar aqui; a atual continua no cofre até você salvar.",
+            );
         },
     )
 }

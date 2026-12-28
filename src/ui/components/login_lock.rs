@@ -100,7 +100,8 @@ impl LoginLock {
         let round = if self.ceiling > 0.0 { self.pin / 2.0 } else { 0.0 };
         for slot in 0..self.slots {
             let (center, base, tip) = place(slot);
-            let track = rounded(center - self.pin / 2.0, self.ceiling, self.pin, self.line - self.ceiling, [round, 0.0]);
+            let track =
+                rounded(center - self.pin / 2.0, self.ceiling, self.pin, self.line - self.ceiling, [round, 0.0]);
             pen.poly(&track, theme::pin_track());
             draw_spring(&mut pen, center, self.pin, self.ceiling, base - self.driver);
             draw_driver(&mut pen, center, self.pin, base, self.driver);

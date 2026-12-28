@@ -3,9 +3,9 @@ use std::f32::consts::TAU;
 use rune::tok::TextStyle;
 use rune::{Curve, El, LineCap, Spring, Tx, canvas, col, el, icon, row, text};
 
+use super::field::DOTS;
 use super::pen::{Pen, Point, mix, rect, rounded};
 use super::rules::{PHRASE_HINT, rule_label, rules};
-use super::field::DOTS;
 use super::{Side, field, switch};
 use crate::core::crypto;
 use crate::ui::state::State;
@@ -200,7 +200,11 @@ impl Safe {
         if angle < TAU / 4.0 {
             let front = self.form(state, typed, ready, door.spin).absolute(x, y).size(width, height);
             all.push(if angle > 0.0 {
-                front.origin(-HINGE / DOOR[2], 0.5).perspective(EYE * unit).rotate_y(-angle).rotate_y_motion(Curve::Instant)
+                front
+                    .origin(-HINGE / DOOR[2], 0.5)
+                    .perspective(EYE * unit)
+                    .rotate_y(-angle)
+                    .rotate_y_motion(Curve::Instant)
             } else {
                 front
             });
@@ -353,7 +357,9 @@ impl Safe {
 
     fn screws(&self) -> Pen {
         let mut pen = Pen { scale: [self.unit; 2], ..Pen::new() };
-        for ([x, y], angle) in [([14.0, 14.0], 0.6), ([218.0, 14.0], -0.3), ([14.0, 118.0], -0.9), ([218.0, 118.0], 0.3_f32)] {
+        for ([x, y], angle) in
+            [([14.0, 14.0], 0.6), ([218.0, 14.0], -0.3), ([14.0, 118.0], -0.9), ([218.0, 118.0], 0.3_f32)]
+        {
             let (dx, dy) = (4.5 * angle.cos(), 4.5 * angle.sin());
             pen.disc([x, y], 6.0, theme::pin_secret_division());
             pen.line(&[[x - dx, y - dy], [x + dx, y + dy]], 1.5, LineCap::Round, theme::pin_setting());

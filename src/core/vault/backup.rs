@@ -2,13 +2,15 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
+use jiff::Timestamp;
 use jiff::civil::DateTime;
 use jiff::tz::TimeZone;
-use jiff::Timestamp;
 
 use super::partial::PartialFile;
 use super::retention::Keep;
-use super::{EXTENSIONS, Error, Meta, Vault, check_integrity, connect_read_only, read_items, read_items_with, retention};
+use super::{
+    EXTENSIONS, Error, Meta, Vault, check_integrity, connect_read_only, read_items, read_items_with, retention,
+};
 use crate::core::crypto::Key;
 use crate::core::model::Item;
 
@@ -112,7 +114,10 @@ impl Archive {
         }
         match read_items(copy, &self.key) {
             Ok(items) => State::Intact {
-                entries: items.iter().filter(|(_, i)| matches!(i, Item::Entry(entry) if entry.deleted.is_none())).count(),
+                entries: items
+                    .iter()
+                    .filter(|(_, i)| matches!(i, Item::Entry(entry) if entry.deleted.is_none()))
+                    .count(),
             },
             Err(_) => State::Corrupt,
         }
@@ -174,7 +179,10 @@ mod tests {
         #[cfg(unix)]
         assert_eq!(std::os::unix::fs::MetadataExt::mode(&fs::metadata(&path).unwrap()) & 0o777, 0o600);
         assert!(Vault::open(&path, PASSWORD).unwrap().items().unwrap() == vault.items().unwrap());
-        assert_eq!(vault.archive().unwrap().list(&dir.0).unwrap(), [Backup { path, taken: at(0), state: State::Intact { entries: 2 } }]);
+        assert_eq!(
+            vault.archive().unwrap().list(&dir.0).unwrap(),
+            [Backup { path, taken: at(0), state: State::Intact { entries: 2 } }]
+        );
         assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 2);
     }
 
@@ -204,8 +212,7 @@ mod tests {
         let old = vault.back_up(&dir.0, at(0)).unwrap();
         vault.change_password_with(PASSWORD, OTHER, LIGHT).unwrap();
         let altered = vault.back_up(&dir.0, at(1)).unwrap();
-        rusqlite::Connection::open(&altered).unwrap()
-            .execute_batch("UPDATE items SET data = zeroblob(300)").unwrap();
+        rusqlite::Connection::open(&altered).unwrap().execute_batch("UPDATE items SET data = zeroblob(300)").unwrap();
         let truncated = vault.back_up(&dir.0, at(2)).unwrap();
         let bytes = fs::read(&truncated).unwrap();
         for len in [0, 10, 100, 4096, bytes.len() / 2, bytes.len() - 1] {

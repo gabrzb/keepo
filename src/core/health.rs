@@ -94,7 +94,8 @@ mod tests {
 
     #[test]
     fn finds_short_repeated_weak_and_common_passwords() {
-        let passwords = ["xk4Zq", "tR7#mQ2v-Lx9dK4p", "tR7#mQ2v-Lx9dK4p", "marina2024", "fJ4+tiE9r-Lz7hKs", "", "abc123"];
+        let passwords =
+            ["xk4Zq", "tR7#mQ2v-Lx9dK4p", "tR7#mQ2v-Lx9dK4p", "marina2024", "fJ4+tiE9r-Lz7hKs", "", "abc123"];
         let mut items: Vec<_> =
             passwords.iter().zip(0..).map(|(password, i)| ([i; 16], login("x", password))).collect();
         let found = problems(&items, &strength(&items), None);

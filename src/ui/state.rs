@@ -36,7 +36,6 @@ pub enum Screen {
     Page(Page),
 }
 
-
 pub struct Notice {
     pub text: String,
     pub error: bool,
@@ -237,8 +236,7 @@ impl State {
     }
 
     pub fn refresh_login(&mut self) {
-        self.needs_key_file =
-            self.screen == Screen::Login && Vault::needs_key_file(&self.path).unwrap_or(false);
+        self.needs_key_file = self.screen == Screen::Login && Vault::needs_key_file(&self.path).unwrap_or(false);
     }
 
     pub fn choose_vault(&mut self, path: &Path, tx: &mut Tx) {
@@ -473,7 +471,9 @@ impl Session {
     }
 
     pub fn shelf(&self, entry: &Entry) -> Option<Id> {
-        entry.folder.filter(|folder| self.items.iter().any(|(id, item)| id == folder && matches!(item, Item::Folder { .. })))
+        entry
+            .folder
+            .filter(|folder| self.items.iter().any(|(id, item)| id == folder && matches!(item, Item::Folder { .. })))
     }
 
     pub fn open_entry(&mut self, id: Id, shown: bool) {

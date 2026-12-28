@@ -174,7 +174,7 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
                 (Screen::Create, _) => {
                     let leave = if state.opening.is_some() { 0.001 } else { DISSOLVE };
                     Some(dissolve_in(leave, "create-screen", create::view(state)))
-                },
+                }
                 (Screen::Login, _) => None,
                 (Screen::Page(page), Some(session)) => {
                     let content = if state.editor.active {

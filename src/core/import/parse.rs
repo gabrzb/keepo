@@ -36,13 +36,8 @@ const CHROME: Format = Format {
 const FIREFOX: Format =
     Format { name: "", notes: "", created: "timecreated", updated: "timepasswordchanged", ..CHROME };
 const SAFARI: Format = Format { name: "title", notes: "notes", totp: "otpauth", ..CHROME };
-const KEEPASSXC: Format = Format {
-    folder: "group",
-    created: "created",
-    updated: "last modified",
-    totp: "totp",
-    ..SAFARI
-};
+const KEEPASSXC: Format =
+    Format { folder: "group", created: "created", updated: "last modified", totp: "totp", ..SAFARI };
 const BITWARDEN: Format = Format {
     site: "login_uri",
     username: "login_username",
@@ -67,7 +62,9 @@ impl Row<'_> {
 
     fn date(&self, column: &str) -> Option<i64> {
         let text = self.get(column);
-        text.parse::<i64>().map(|ms| ms / 1000).ok()
+        text.parse::<i64>()
+            .map(|ms| ms / 1000)
+            .ok()
             .or_else(|| text.parse::<Timestamp>().ok().map(Timestamp::as_second))
     }
 }
@@ -92,12 +89,8 @@ fn detect(headers: &[String]) -> Option<&'static Format> {
 pub fn parse(bytes: &[u8], now: i64) -> Result<Parsed, Error> {
     let text = std::str::from_utf8(bytes).map_err(|_| Error::NotUtf8)?;
     let mut reader = ReaderBuilder::new().from_reader(text.trim_start_matches('\u{feff}').as_bytes());
-    let headers: Vec<String> = reader
-        .headers()
-        .map_err(|_| Error::UnknownFormat)?
-        .iter()
-        .map(|h| h.trim().to_lowercase())
-        .collect();
+    let headers: Vec<String> =
+        reader.headers().map_err(|_| Error::UnknownFormat)?.iter().map(|h| h.trim().to_lowercase()).collect();
     let format = detect(&headers).ok_or(Error::UnknownFormat)?;
 
     let mut parsed = Parsed { drafts: Vec::new(), invalid: 0 };

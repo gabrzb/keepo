@@ -5,8 +5,8 @@ use jiff::Timestamp;
 
 use super::backup::file_name;
 use super::partial::PartialFile;
-use crate::core::crypto::Key;
 use super::{Error, Meta, check_integrity, connect_read_only, read_items};
+use crate::core::crypto::Key;
 
 pub fn restore(
     backup: &Path,
@@ -119,8 +119,7 @@ mod tests {
             assert!(restore(&backup, PASSWORD, None, &dir.vault(), NOW).is_err(), "cut at {len}");
         }
         fs::write(&backup, &bytes).unwrap();
-        rusqlite::Connection::open(&backup).unwrap()
-            .execute_batch("UPDATE items SET data = zeroblob(300)").unwrap();
+        rusqlite::Connection::open(&backup).unwrap().execute_batch("UPDATE items SET data = zeroblob(300)").unwrap();
         assert!(restore(&backup, PASSWORD, None, &dir.vault(), NOW).is_err());
 
         assert!(fs::read(dir.vault()).unwrap() == before);

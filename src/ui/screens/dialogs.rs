@@ -45,11 +45,7 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
         ),
         Dialog::History(id) => {
             fields.push(old_passwords(session, *id));
-            (
-                format!("Senhas antigas de {}", name(id)),
-                String::new(),
-                "Apagar todas",
-            )
+            (format!("Senhas antigas de {}", name(id)), String::new(), "Apagar todas")
         }
         Dialog::NewFolder(_) => {
             fields.push(name_field("Nome da pasta", state));
@@ -89,7 +85,11 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
                 lines.push(format::count(plan.repeated, "repetido, que fica de fora", "repetidos, que ficam de fora"));
             }
             if plan.invalid > 0 {
-                lines.push(format::count(plan.invalid, "linha sem dados para importar", "linhas sem dados para importar"));
+                lines.push(format::count(
+                    plan.invalid,
+                    "linha sem dados para importar",
+                    "linhas sem dados para importar",
+                ));
             }
             if plan.extras > 0 {
                 lines.push(format::count(
@@ -128,7 +128,11 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
                 let choose = button(Tone::QuietOnSecret, "dialog-key-file", None, "Escolher arquivo")
                     .on_press(|s: &mut State, tx: &mut Tx| s.choose_key_file(tx));
                 let name = text(name).font(BODY).color(theme::text_on_secret()).truncate().shrink();
-                fields.push(labeled(Side::Secret, "Arquivo-chave", row().gap(12.0).center_y().child(choose).child(name)));
+                fields.push(labeled(
+                    Side::Secret,
+                    "Arquivo-chave",
+                    row().gap(12.0).center_y().child(choose).child(name),
+                ));
             }
             (
                 "Restaurar este backup?".into(),
@@ -149,9 +153,7 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
             let (title, body) = info::about(state).unwrap_or_default();
             (title.into(), body, "")
         }
-        Dialog::Discard(_) => {
-            ("Descartar as alterações?".into(), String::new(), "Descartar")
-        }
+        Dialog::Discard(_) => ("Descartar as alterações?".into(), String::new(), "Descartar"),
     };
 
     let ink = theme::text_on_secret();
@@ -193,7 +195,12 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
                 .fill(theme::pin_misaligned()),
         );
     }
-    let cancel = button(Tone::QuietOnSecret, "dialog-cancel", None, if matches!(dialog, Dialog::History(_) | Dialog::Info) { "Fechar" } else { "Cancelar" });
+    let cancel = button(
+        Tone::QuietOnSecret,
+        "dialog-cancel",
+        None,
+        if matches!(dialog, Dialog::History(_) | Dialog::Info) { "Fechar" } else { "Cancelar" },
+    );
     let cancel = if state.busy {
         disabled(cancel)
     } else {
@@ -260,9 +267,8 @@ fn destinations(session: &Session, kind: Kind) -> El {
     let mut all = col().key("destinations").gap(8.0).max_h(320.0).scroll(ScrollSpec::default());
     for (id, name) in folders {
         let key = format!("to-{}", id.map_or("none".into(), |id| format::hex(&id)));
-        all = all.child(
-            button(Tone::QuietOnSecret, &key, None, &name).on_press(move |s: &mut State| s.move_selected(id)),
-        );
+        all = all
+            .child(button(Tone::QuietOnSecret, &key, None, &name).on_press(move |s: &mut State| s.move_selected(id)));
     }
     all
 }

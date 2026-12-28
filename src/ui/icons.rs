@@ -4,7 +4,8 @@ pub static ARCHIVE: Icon = Icon::svg("archive", include_str!("../../assets/icons
 pub static ARROW_LEFT: Icon = Icon::svg("arrow-left", include_str!("../../assets/icons/arrow-left.svg"));
 pub static CHECK_CIRCLE: Icon = Icon::svg("check-circle", include_str!("../../assets/icons/check-circle.svg"));
 pub static CIRCLE: Icon = Icon::svg("circle", include_str!("../../assets/icons/circle.svg"));
-pub static CLOCK: Icon = Icon::svg("clock-counter-clockwise", include_str!("../../assets/icons/clock-counter-clockwise.svg"));
+pub static CLOCK: Icon =
+    Icon::svg("clock-counter-clockwise", include_str!("../../assets/icons/clock-counter-clockwise.svg"));
 pub static COPY: Icon = Icon::svg("copy", include_str!("../../assets/icons/copy.svg"));
 pub static DICE_FIVE: Icon = Icon::svg("dice-five", include_str!("../../assets/icons/dice-five.svg"));
 pub static EYE_SLASH: Icon = Icon::svg("eye-slash", include_str!("../../assets/icons/eye-slash.svg"));
@@ -14,14 +15,16 @@ pub static HOUSE: Icon = Icon::svg("house", include_str!("../../assets/icons/hou
 pub static INFO: Icon = Icon::svg("info", include_str!("../../assets/icons/info.svg"));
 pub static KEY: Icon = Icon::svg("key", include_str!("../../assets/icons/key.svg"));
 pub static LIST: Icon = Icon::svg("list", include_str!("../../assets/icons/list.svg"));
-pub static MAGNIFYING_GLASS: Icon = Icon::svg("magnifying-glass", include_str!("../../assets/icons/magnifying-glass.svg"));
+pub static MAGNIFYING_GLASS: Icon =
+    Icon::svg("magnifying-glass", include_str!("../../assets/icons/magnifying-glass.svg"));
 pub static MINUS: Icon = Icon::svg("minus", include_str!("../../assets/icons/minus.svg"));
 pub static NOTE: Icon = Icon::svg("note", include_str!("../../assets/icons/note.svg"));
 pub static PENCIL_SIMPLE: Icon = Icon::svg("pencil-simple", include_str!("../../assets/icons/pencil-simple.svg"));
 pub static PLUS: Icon = Icon::svg("plus", include_str!("../../assets/icons/plus.svg"));
 pub static ROWS: Icon = Icon::svg("rows", include_str!("../../assets/icons/rows.svg"));
 pub static SHIELD: Icon = Icon::svg("shield", include_str!("../../assets/icons/shield.svg"));
-pub static SLIDERS_HORIZONTAL: Icon = Icon::svg("sliders-horizontal", include_str!("../../assets/icons/sliders-horizontal.svg"));
+pub static SLIDERS_HORIZONTAL: Icon =
+    Icon::svg("sliders-horizontal", include_str!("../../assets/icons/sliders-horizontal.svg"));
 pub static TRASH: Icon = Icon::svg("trash", include_str!("../../assets/icons/trash.svg"));
 pub static WIFI_HIGH: Icon = Icon::svg("wifi-high", include_str!("../../assets/icons/wifi-high.svg"));
 pub static X: Icon = Icon::svg("x", include_str!("../../assets/icons/x.svg"));

@@ -24,9 +24,13 @@ pub fn key_ring(height: f32, holds_keys: bool) -> El {
 pub fn key_link(height: f32, reach: f32, last: bool) -> El {
     let middle = height / 2.0;
     let end = if last { middle + WIRE / 2.0 } else { height };
-    let shape = Shape::new()
-        .line([RAIL, 0.0], [RAIL, end], WIRE, LineCap::Butt, theme::metal())
-        .line([RAIL, middle], [reach + 1.0, middle], WIRE, LineCap::Butt, theme::metal());
+    let shape = Shape::new().line([RAIL, 0.0], [RAIL, end], WIRE, LineCap::Butt, theme::metal()).line(
+        [RAIL, middle],
+        [reach + 1.0, middle],
+        WIRE,
+        LineCap::Butt,
+        theme::metal(),
+    );
     el().size(reach + 1.0, height).a11y_hidden().child(canvas(shape).size(reach + 1.0, height))
 }
 
@@ -66,18 +70,30 @@ pub fn key_on_ring(side: Side, teeth: usize, height: f32, room: f32) -> El {
     let mut pen = Pen::new();
     if rows == 1 {
         let (top, low) = (middle - height * 0.2, middle + height * 0.04);
-        let mut edge = vec![[blade, top], [end - height * 0.24, top], [end, middle - height * 0.06], [end - height * 0.2, low]];
+        let mut edge =
+            vec![[blade, top], [end - height * 0.24, top], [end, middle - height * 0.06], [end - height * 0.2, low]];
         for k in (0..teeth).rev() {
             let (x, deep) = (start + k as f32 * pitch, low + height * (0.1 + 0.16 * chance(k, 1.0)));
-            edge.extend([[x + pitch * 0.94, low], [x + pitch * 0.7, deep], [x + pitch * 0.3, deep], [x + pitch * 0.06, low]]);
+            edge.extend([
+                [x + pitch * 0.94, low],
+                [x + pitch * 0.7, deep],
+                [x + pitch * 0.3, deep],
+                [x + pitch * 0.06, low],
+            ]);
         }
         edge.push([blade, low]);
         pen.poly(&edge, ink);
     } else {
         let (half, corner) = (height * if rows == 3 { 0.27 } else { 0.21 }, height * 0.12);
         let (top, low) = (middle - half, middle + half);
-        let body =
-            [[blade, top], [end - corner, top], [end, top + corner], [end, low - corner], [end - corner, low], [blade, low]];
+        let body = [
+            [blade, top],
+            [end - corner, top],
+            [end, top + corner],
+            [end, low - corner],
+            [end - corner, low],
+            [blade, low],
+        ];
         pen.poly(&body, ink);
         let lane = half * 2.0 / rows as f32;
         for k in 0..teeth {

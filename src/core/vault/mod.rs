@@ -53,11 +53,15 @@ impl fmt::Display for Error {
             Error::NotAVault => f.write_str("Este arquivo não é um cofre do Keepo"),
             Error::NewerFormat => f.write_str("Este cofre foi criado por uma versão mais nova do Keepo"),
             Error::ChangedOutside => f.write_str("O arquivo mudou fora do Keepo. Abra o cofre de novo"),
-            Error::Tampered => f.write_str("Registros deste cofre foram apagados ou trocados fora do Keepo. Abra um backup"),
+            Error::Tampered => {
+                f.write_str("Registros deste cofre foram apagados ou trocados fora do Keepo. Abra um backup")
+            }
             Error::OtherVault => f.write_str("Este backup é de outro cofre"),
             Error::BadCopy => f.write_str("A cópia saiu diferente do cofre e foi descartada"),
             Error::NeedsKeyFile => f.write_str("Este cofre também pede o arquivo-chave. Escolha o arquivo"),
-            Error::KeyFileUnavailable(e) => write!(f, "Arquivo-chave indisponível. Conecte o pendrive ou escolha o arquivo: {e}"),
+            Error::KeyFileUnavailable(e) => {
+                write!(f, "Arquivo-chave indisponível. Conecte o pendrive ou escolha o arquivo: {e}")
+            }
             Error::NotAKeyFile => f.write_str("Este arquivo não é um arquivo-chave do Keepo ou está danificado"),
         }
     }
@@ -262,16 +266,12 @@ impl Vault {
 }
 
 fn connect(path: &Path) -> Result<Connection, Error> {
-    let connection = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )?;
+    let connection =
+        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
     // A trigger planted in the file could undo or change what is being saved.
     connection.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_TRIGGER, false)?;
     // No WAL: synced folders need the vault in a single file.
-    connection.execute_batch(
-        "PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON; PRAGMA synchronous = EXTRA;",
-    )?;
+    connection.execute_batch("PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON; PRAGMA synchronous = EXTRA;")?;
     Ok(connection)
 }
 
@@ -342,9 +342,8 @@ impl Meta {
         if !self.has_manifest {
             return Ok(());
         }
-        let sealed: Vec<u8> = connection
-            .query_row("SELECT data FROM manifest", [], |r| r.get(0))
-            .map_err(|_| Error::Tampered)?;
+        let sealed: Vec<u8> =
+            connection.query_row("SELECT data FROM manifest", [], |r| r.get(0)).map_err(|_| Error::Tampered)?;
         match crypto::decrypt(key, &manifest_context(&self.vault_id), &sealed) {
             Ok(expected) if **expected == found => Ok(()),
             _ => Err(Error::Tampered),
@@ -404,11 +403,7 @@ fn read_items(connection: &Connection, key: &Key) -> Result<Vec<(Id, Item)>, Err
     read_items_with(connection, key, |_| {})
 }
 
-fn read_items_with(
-    connection: &Connection,
-    key: &Key,
-    mut each: impl FnMut(usize),
-) -> Result<Vec<(Id, Item)>, Error> {
+fn read_items_with(connection: &Connection, key: &Key, mut each: impl FnMut(usize)) -> Result<Vec<(Id, Item)>, Error> {
     let tx = connection.unchecked_transaction()?;
     let mut hash = Sha256::new();
     let mut query = tx.prepare(ITEMS)?;
@@ -564,7 +559,9 @@ mod tests {
         for sql in [
             "DELETE FROM items WHERE id = x'01010101010101010101010101010101'",
             "DELETE FROM items",
-            &format!("{from_old} REPLACE INTO items SELECT * FROM old.items WHERE id = x'01010101010101010101010101010101'"),
+            &format!(
+                "{from_old} REPLACE INTO items SELECT * FROM old.items WHERE id = x'01010101010101010101010101010101'"
+            ),
             &format!("{from_old} REPLACE INTO manifest SELECT * FROM old.manifest"),
             "DELETE FROM manifest",
             "DROP TABLE manifest",
@@ -672,10 +669,7 @@ mod tests {
         let dir = TempDir::new();
         Vault::create_with(&dir.vault(), PASSWORD, LIGHT).unwrap();
         tamper(&dir.vault(), "UPDATE meta SET memory_kib = 4000000000");
-        assert!(matches!(
-            Vault::open(&dir.vault(), PASSWORD),
-            Err(Error::Crypto(crypto::Error::InvalidCost))
-        ));
+        assert!(matches!(Vault::open(&dir.vault(), PASSWORD), Err(Error::Crypto(crypto::Error::InvalidCost))));
     }
 
     #[test]
@@ -775,7 +769,11 @@ mod tests {
             totp: text("JBSWY3DPEHPK3PXP"),
         };
         let note = Content::Note { text: text("A chave reserva está no vaso") };
-        let wifi = Content::Wifi { security: "WPA2".into(), password: text("rede-de-casa-7"), notes: text("Roteador da sala") };
+        let wifi = Content::Wifi {
+            security: "WPA2".into(),
+            password: text("rede-de-casa-7"),
+            notes: text("Roteador da sala"),
+        };
         let gone = Content::Password {
             username: "ana".into(),
             site: "loja.example".into(),
@@ -785,12 +783,15 @@ mod tests {
         };
         vec![
             ([1; 16], Item::Folder { name: "Casa".into(), kind: Kind::Password }),
-            ([2; 16], Item::Entry(Entry {
-                folder: Some([1; 16]),
-                history: vec![OldPassword { password: text("senha-velha-do-banco-41"), until: 1_790_000_100 }],
-                password_set: Some(1_790_000_100),
-                ..entry("Banco", bank)
-            })),
+            (
+                [2; 16],
+                Item::Entry(Entry {
+                    folder: Some([1; 16]),
+                    history: vec![OldPassword { password: text("senha-velha-do-banco-41"), until: 1_790_000_100 }],
+                    password_set: Some(1_790_000_100),
+                    ..entry("Banco", bank)
+                }),
+            ),
             ([3; 16], Item::Entry(entry("Chaves", note))),
             ([4; 16], Item::Entry(entry("Rede", wifi))),
             ([5; 16], Item::Entry(Entry { deleted: Some(1_790_000_200), ..entry("Loja", gone) })),

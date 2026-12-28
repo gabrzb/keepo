@@ -62,9 +62,7 @@ impl Editor {
                 editor.totp = TextEdit::new(totp.as_str()).secure();
                 (username.as_str(), site.as_str(), password.as_str(), notes.as_str())
             }
-            Content::Wifi { security, password, notes } => {
-                (security.as_str(), "", password.as_str(), notes.as_str())
-            }
+            Content::Wifi { security, password, notes } => (security.as_str(), "", password.as_str(), notes.as_str()),
             Content::Note { text } => ("", "", "", text.as_str()),
         };
         editor.id = Some(id);
@@ -112,11 +110,11 @@ impl Editor {
         }
         match &self.original {
             Some(entry) => {
-                entry.name != self.name.text.trim()
-                    || entry.folder != self.folder
-                    || entry.content != self.content()
+                entry.name != self.name.text.trim() || entry.folder != self.folder || entry.content != self.content()
             }
-            None => [&self.name, &self.site, &self.secret, &self.totp, &self.notes].iter().any(|edit| !edit.text.is_empty()),
+            None => {
+                [&self.name, &self.site, &self.secret, &self.totp, &self.notes].iter().any(|edit| !edit.text.is_empty())
+            }
         }
     }
 

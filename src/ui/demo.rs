@@ -2,15 +2,24 @@
 
 use zeroize::Zeroizing;
 
-use super::state::{Session, State};
 #[cfg(feature = "inspect")]
 use super::state::{Page, Screen};
+use super::state::{Session, State};
 use crate::core::generator::Options;
 use crate::core::model::{Content, Entry, Id, Item, Kind};
 use crate::core::testing::{LIGHT, PASSWORD, TempDir};
 use crate::core::vault::Vault;
 
-const OPTIONS: Options = Options { length: 18, lower: true, upper: true, digits: true, symbols: true, skip_lookalikes: false, by_words: false, words: 6 };
+const OPTIONS: Options = Options {
+    length: 18,
+    lower: true,
+    upper: true,
+    digits: true,
+    symbols: true,
+    skip_lookalikes: false,
+    by_words: false,
+    words: 6,
+};
 
 fn id(n: u8) -> Id {
     [n; 16]
@@ -18,17 +27,31 @@ fn id(n: u8) -> Id {
 
 fn entry(name: &str, folder: Option<Id>, content: Content) -> Item {
     let password_set = Some(jiff::Timestamp::now().as_second());
-    Item::Entry(Entry { name: name.into(), folder, created: 1, updated: 1_790_000_000, content, ignored: false, history: Vec::new(), deleted: None, password_set })
+    Item::Entry(Entry {
+        name: name.into(),
+        folder,
+        created: 1,
+        updated: 1_790_000_000,
+        content,
+        ignored: false,
+        history: Vec::new(),
+        deleted: None,
+        password_set,
+    })
 }
 
 fn password(name: &str, folder: Option<Id>, username: &str, password: &str) -> Item {
-    entry(name, folder, Content::Password {
-        username: username.into(),
-        site: format!("{}.example", name.to_lowercase().replace(' ', "")),
-        password: Zeroizing::new(password.into()),
-        notes: Zeroizing::default(),
-        totp: Zeroizing::default(),
-    })
+    entry(
+        name,
+        folder,
+        Content::Password {
+            username: username.into(),
+            site: format!("{}.example", name.to_lowercase().replace(' ', "")),
+            password: Zeroizing::new(password.into()),
+            notes: Zeroizing::default(),
+            totp: Zeroizing::default(),
+        },
+    )
 }
 
 pub fn items() -> Vec<(Id, Item)> {
@@ -168,7 +191,8 @@ pub static SCENES: &[(&str, fn(&mut State))] = &[
         open(s, Page::Backup);
         s.settings.remember(&s.path.clone()).backup_folder = Some("/run/media/marina/HD externo".into());
         let session = s.session.as_mut().unwrap();
-        session.backups = Some(copies(&[0, 1, 2, 3, 4, 5, 6, 9, 16, 23, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300]));
+        session.backups =
+            Some(copies(&[0, 1, 2, 3, 4, 5, 6, 9, 16, 23, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300]));
         session.backup_open = session.backups.as_ref().unwrap().get(3).map(|copy| copy.taken);
     }),
     ("nobackup", |s| open(s, Page::Backup)),

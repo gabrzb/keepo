@@ -112,7 +112,16 @@ mod tests {
     use super::*;
     use std::collections::HashMap;
 
-    const ALL: Options = Options { length: 18, lower: true, upper: true, digits: true, symbols: true, skip_lookalikes: false, by_words: false, words: 0 };
+    const ALL: Options = Options {
+        length: 18,
+        lower: true,
+        upper: true,
+        digits: true,
+        symbols: true,
+        skip_lookalikes: false,
+        by_words: false,
+        words: 0,
+    };
 
     #[test]
     fn uses_every_chosen_set_and_only_those() {
