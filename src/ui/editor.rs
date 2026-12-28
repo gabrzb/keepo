@@ -3,9 +3,12 @@ use rune::{TextEdit, Tx};
 use zeroize::Zeroizing;
 
 use super::state::{State, fresh_id, line};
-use crate::core::generator;
 use crate::core::model::{Content, Entry, Id, Item, Kind};
 use crate::core::totp::Totp;
+use crate::core::{crypto, generator};
+
+/// What a new network starts with.
+pub const USUAL_SECURITY: &str = "WPA2";
 
 pub struct Editor {
     pub active: bool,
@@ -18,6 +21,8 @@ pub struct Editor {
     pub secret: TextEdit,
     pub totp: TextEdit,
     pub notes: TextEdit,
+    /// The user already knows that quitting drops this draft.
+    pub warned: bool,
     original: Option<Entry>,
 }
 
@@ -34,9 +39,14 @@ impl Default for Editor {
             secret: TextEdit::new("").secure(),
             totp: TextEdit::new("").secure(),
             notes: TextEdit::new(""),
+            warned: false,
             original: None,
         }
     }
+}
+
+fn first_detail(kind: Kind) -> &'static str {
+    if kind == Kind::Wifi { USUAL_SECURITY } else { "" }
 }
 
 fn filled(text: &str) -> TextEdit {
@@ -49,9 +59,7 @@ impl Editor {
     pub fn blank(kind: Kind, folder: Option<Id>) -> Self {
         let mut editor = Editor { active: true, kind, folder, ..Editor::default() };
         editor.notes.set_single_line(false);
-        if kind == Kind::Wifi {
-            editor.detail = filled("WPA2");
-        }
+        editor.detail = filled(first_detail(kind));
         editor
     }
 
@@ -113,15 +121,20 @@ impl Editor {
                 entry.name != self.name.text.trim() || entry.folder != self.folder || entry.content != self.content()
             }
             None => {
-                [&self.name, &self.site, &self.secret, &self.totp, &self.notes].iter().any(|edit| !edit.text.is_empty())
+                self.detail.text != first_detail(self.kind)
+                    || [&self.name, &self.site, &self.secret, &self.totp, &self.notes]
+                        .iter()
+                        .any(|edit| !edit.text.is_empty())
             }
         }
     }
 
-    pub fn draft(&self, now: i64) -> Entry {
+    pub fn draft(&self) -> Result<(Id, Item), crypto::Error> {
+        let now = Timestamp::now().as_second();
         let entry = self.entry(now);
         let name = if entry.name.is_empty() { "Sem título" } else { &entry.name };
-        Entry { name: format!("{name} (rascunho)"), created: now, ..entry }
+        let draft = Entry { name: format!("{name} (rascunho)"), created: now, ..entry };
+        Ok((fresh_id()?, Item::Entry(draft)))
     }
 
     fn entry(&self, now: i64) -> Entry {
