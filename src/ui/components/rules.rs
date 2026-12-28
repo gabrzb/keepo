@@ -1,15 +1,14 @@
 use rune::{El, col, icon, row, text};
 
 use super::Side;
-use crate::core::crypto;
+use crate::core::crypto::MasterRules;
 use crate::ui::icons;
 use crate::ui::theme::{self, BODY};
 
 pub const PHRASE_HINT: &str = "Ou use uma frase com quatro palavras que não combinam entre si.";
 
-/// What a new vault password needs, and whether `password` has it.
-pub fn rules(password: &str) -> [(&'static str, bool); 5] {
-    let rules = crypto::master_rules(password);
+/// What a new vault password needs, and whether it has it.
+pub fn labeled_rules(rules: &MasterRules) -> [(&'static str, bool); 5] {
     [
         ("12 ou mais caracteres", rules.long),
         ("Maiúscula e minúscula", rules.both_cases),
@@ -42,11 +41,12 @@ pub fn password_rules(side: Side, password: &str) -> El {
             .child(text(label).font(BODY).color(color).a11y_hidden())
     };
     let list = row().key("rules").role("list").flex_wrap().gap(8.0);
-    if crypto::is_strong_phrase(password) {
+    let rules = MasterRules::of(password);
+    if rules.phrase {
         return list.child(item(("Senha forte", true)));
     }
     col()
         .gap(8.0)
-        .child(list.children(rules(password).map(item)))
+        .child(list.children(labeled_rules(&rules).map(item)))
         .child(text(PHRASE_HINT).font(BODY).color(muted).wrap())
 }
