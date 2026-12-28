@@ -24,7 +24,9 @@ pub fn view(state: &State, session: &Session) -> El {
 /// The entries that have a pin, with the warnings first.
 fn shown(session: &Session, slots: usize) -> Shown<'_> {
     let mut all: Shown = session.entries().map(|(id, entry)| (entry, session.problems.get(id).copied())).collect();
-    all.sort_by_key(|(entry, problem)| (problem.is_none(), entry.content.kind() as u8, format::fold(&entry.name)));
+    all.sort_by_cached_key(|(entry, problem)| {
+        (problem.is_none(), entry.content.kind() as u8, format::fold(&entry.name))
+    });
     all.truncate(slots);
     all
 }
