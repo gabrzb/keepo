@@ -1375,7 +1375,7 @@ fn the_file_picker_of_a_phone_does_not_lock_the_vault() {
     });
     assert!(app.state().session.is_some());
     app.rt.update(|s, tx| {
-        s.picked(Ok::<_, String>(None));
+        s.picked(Ok::<Option<()>, String>(None));
         s.minimized(tx);
     });
     assert!(app.state().session.is_none());

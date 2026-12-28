@@ -22,13 +22,11 @@ impl State {
             return self.pick_key_file(folder, tx);
         }
         let options = FileDialogOptions { title: "Escolher o arquivo-chave".into(), ..Default::default() };
-        tx.open_file(options, |state: &mut State, result, _| match result {
-            Ok(Some(path)) => {
+        tx.open_file(options, |state: &mut State, result, _| {
+            if let Some(path) = state.picked(result) {
                 state.form.key_file = Some(path);
                 state.notice = None;
             }
-            Ok(None) => {}
-            Err(e) => state.fail(format!("Não foi possível abrir a janela de arquivos: {e}")),
         });
     }
 
@@ -43,10 +41,10 @@ impl State {
             file_name: Some(format!("{}.key", format::vault_name(&self.path))),
             ..Default::default()
         };
-        tx.save_file(options, |state: &mut State, result, _| match result {
-            Ok(Some(path)) => state.add_key_file(path),
-            Ok(None) => {}
-            Err(e) => state.fail(format!("Não foi possível abrir a janela de arquivos: {e}")),
+        tx.save_file(options, |state: &mut State, result, _| {
+            if let Some(path) = state.picked(result) {
+                state.add_key_file(path);
+            }
         });
     }
 

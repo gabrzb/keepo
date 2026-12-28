@@ -26,7 +26,8 @@ pub fn app_folder() -> Option<PathBuf> {
 }
 
 impl State {
-    pub fn picked(&mut self, result: Result<Option<FileHandle>, impl Display>) -> Option<FileHandle> {
+    /// What came out of a file window, telling the user when it did not even open.
+    pub fn picked<T>(&mut self, result: Result<Option<T>, impl Display>) -> Option<T> {
         self.picking = false;
         result.unwrap_or_else(|e| {
             self.fail(format!("Não foi possível abrir a janela de arquivos: {e}"));

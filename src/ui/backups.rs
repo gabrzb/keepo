@@ -72,16 +72,14 @@ impl State {
             directory: self.backup_folder(),
             ..Default::default()
         };
-        tx.open_folder(options, move |state: &mut State, result, _| match result {
-            Ok(Some(folder)) => {
+        tx.open_folder(options, move |state: &mut State, result, _| {
+            if let Some(folder) = state.picked(result) {
                 let known = state.settings.remember(&state.path);
                 known.backup_folder = Some(folder);
                 known.automatic_backup |= turn_on;
                 state.save_settings();
                 state.refresh_backups();
             }
-            Ok(None) => {}
-            Err(e) => state.fail(format!("Não foi possível abrir a janela de pastas: {e}")),
         });
     }
 
