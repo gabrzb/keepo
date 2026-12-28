@@ -6,7 +6,7 @@ use crate::core::model::{Id, Kind};
 use crate::ui::components::{
     Side, Tone, button, field, info_button, labeled, name_side, section, segmented, split, stepper, switch,
 };
-use crate::ui::editor::Editor;
+use crate::ui::editor::{Editor, USUAL_SECURITY};
 use crate::ui::state::{Session, State};
 use crate::ui::theme::{self, BODY, TITLE};
 use crate::ui::{format, icons, info, layout};
@@ -99,7 +99,7 @@ fn identity(editor: &Editor, session: &Session) -> El {
         all = all.child(labeled(
             side,
             "Segurança",
-            tall(field(side, "detail", None, "Segurança", "WPA2", &editor.detail, |s| &mut s.editor.detail)),
+            tall(field(side, "detail", None, "Segurança", USUAL_SECURITY, &editor.detail, |s| &mut s.editor.detail)),
         ));
     }
     let mut folders: Vec<_> = session.folders(editor.kind).map(|(id, name)| (Some(*id), name.to_string())).collect();

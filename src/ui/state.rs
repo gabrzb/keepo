@@ -76,6 +76,8 @@ pub struct State {
     pub still: Cell<bool>,
     pub opening: Option<Session>,
     pub unlocking: Unlocking,
+    /// Drafts that did not fit in their vault when it locked. Only that vault can read them.
+    pub sealed_drafts: Vec<(Id, Vec<u8>)>,
 }
 
 pub struct Form {
@@ -173,6 +175,7 @@ impl Default for State {
             still: Cell::new(false),
             opening: None,
             unlocking: Unlocking::default(),
+            sealed_drafts: Vec::new(),
         }
     }
 }
@@ -212,6 +215,20 @@ impl State {
 
     pub fn fail(&mut self, text: impl Into<String>) {
         self.notice = Some(Notice { text: text.into(), error: true });
+    }
+
+    /// For what happens while an error may still be in sight, which must not hide it.
+    pub fn tell_after(&mut self, text: impl Into<String>) {
+        if !self.notice.as_ref().is_some_and(|notice| notice.error) {
+            self.tell(text);
+        }
+    }
+
+    pub fn fail_after(&mut self, text: String) {
+        match &mut self.notice {
+            Some(notice) if notice.error => notice.text = format!("{}\n{text}", notice.text),
+            _ => self.fail(text),
+        }
     }
 
     pub fn show(&mut self, screen: Screen) {
@@ -269,6 +286,7 @@ impl State {
         }
         self.refresh_backups();
         self.drop_expired();
+        self.recover_drafts();
     }
 
     pub fn remember_page(&mut self) {
@@ -330,9 +348,10 @@ impl State {
         });
     }
 
-    /// Teeth of the key that stands for `secret`.
+    /// Teeth of the key that stands for `secret`, the same for all unless the user wants the real length.
     pub fn teeth(&self, secret: &str) -> usize {
-        if self.settings.show_real_length { secret.chars().count() } else { 16 }
+        const ANY_LENGTH: usize = 16;
+        if self.settings.show_real_length { secret.chars().count() } else { ANY_LENGTH }
     }
 
     pub fn default_options(&self) -> Options {

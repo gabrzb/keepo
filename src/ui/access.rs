@@ -7,9 +7,9 @@ use zeroize::Zeroizing;
 
 use super::editor::Editor;
 use super::layout;
-use super::state::{Form, Screen, Session, State, fresh_id};
+use super::state::{Form, Screen, Session, State};
 use super::unlocking::Unlocking;
-use crate::core::model::{Item, Kind};
+use crate::core::model::{Id, Item, Kind};
 use crate::core::vault::{EXTENSIONS, Error, Vault};
 use crate::core::{crypto, keyfile};
 
@@ -222,9 +222,15 @@ impl State {
     }
 
     pub fn lock(&mut self, tx: &mut Tx) {
-        self.keep_draft();
+        let unsaved = self.keep_draft().err();
+        if unsaved.is_some() {
+            self.seal_draft();
+        }
         self.back_up_on_close();
         self.close_session(tx);
+        if let Some(e) = unsaved {
+            self.fail(format!("O rascunho ainda não foi salvo. Abra o cofre antes de fechar o Keepo. {e}"));
+        }
     }
 
     pub fn computer_locked(&mut self, tx: &mut Tx) {
@@ -244,7 +250,7 @@ impl State {
         }
         if self.settings.lock_on_minimize && (self.session.is_some() || self.busy) {
             self.computer_locked(tx);
-            self.tell(if self.app_folder.is_some() {
+            self.tell_after(if self.app_folder.is_some() {
                 "Cofre bloqueado ao sair do app"
             } else {
                 "Cofre bloqueado ao minimizar"
@@ -253,13 +259,40 @@ impl State {
     }
 
     /// Unsaved work becomes a separate entry, so a half-typed password never replaces a good one.
-    pub fn keep_draft(&mut self) {
-        if !self.editor.is_dirty() {
-            return;
+    pub fn keep_draft(&mut self) -> Result<(), Error> {
+        let Some(session) = self.session.as_mut().filter(|_| self.editor.is_dirty()) else { return Ok(()) };
+        let (id, draft) = self.editor.draft()?;
+        match session.apply(vec![(id, draft.clone())], &[]) {
+            Err(Error::ChangedOutside) => {
+                session.vault().add_to_changed_file(id, &draft)?;
+                session.changed = true;
+                Ok(())
+            }
+            other => other,
         }
-        let Ok(id) = fresh_id() else { return };
-        let draft = self.editor.draft(Timestamp::now().as_second());
-        self.apply(vec![(id, Item::Entry(draft))], &[]);
+    }
+
+    /// shortcut: changing the password elsewhere makes it unreadable, store it on disk if that ever happens.
+    fn seal_draft(&mut self) {
+        let Some(session) = &self.session else { return };
+        let sealed = self.editor.draft().map_err(Error::from).and_then(|(id, draft)| {
+            let data = session.vault().seal_item(&id, &draft)?;
+            Ok((id, data))
+        });
+        self.sealed_drafts.extend(sealed);
+    }
+
+    pub fn recover_drafts(&mut self) {
+        let Some(session) = &self.session else { return };
+        let vault = session.vault();
+        let found: Vec<(Id, Item)> =
+            self.sealed_drafts.iter().filter_map(|(id, data)| Some((*id, vault.open_item(id, data)?))).collect();
+        drop(vault);
+        let ids: Vec<Id> = found.iter().map(|(id, _)| *id).collect();
+        if !found.is_empty() && self.apply(found, &[]) {
+            self.sealed_drafts.retain(|(id, _)| !ids.contains(id));
+            self.tell("Rascunho recuperado. Está na lista, com (rascunho) no nome");
+        }
     }
 
     pub fn close_session(&mut self, tx: &mut Tx) {
@@ -315,7 +348,7 @@ impl State {
             }
             if self.idle_deadline().is_some_and(|deadline| now >= deadline) {
                 self.lock(tx);
-                self.tell("Cofre bloqueado por falta de uso");
+                self.tell_after("Cofre bloqueado por falta de uso");
                 return true;
             }
             changed |= self.hide_when_due(now, tx);

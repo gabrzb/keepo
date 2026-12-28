@@ -4,6 +4,17 @@ All notable changes to Keepo are listed here. The format follows Keep a Changelo
 
 ## [Unreleased]
 
+### Changed
+
+- New vault passwords must take many more guesses: a name with a year and a symbol, like `Joaopedro2015@`, is now refused. Existing vaults open as before.
+- The real length of passwords is hidden by default. Whoever already has saved preferences keeps their choice, in **Preferências** (Preferences).
+
+### Fixed
+
+- A draft is no longer lost when the vault locks after another program, such as a sync client, changed the file. It is added beside those changes or, if the file is out of reach, recovered at the next unlock while Keepo stays open.
+- Closing Keepo warns before dropping a draft that could not be saved.
+- A new entry with only the username filled in counts as unsaved work.
+
 ## [0.1.1] - 2026-12-25
 
 ### Fixed

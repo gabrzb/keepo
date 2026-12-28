@@ -213,10 +213,10 @@ impl State {
         self.run(
             move || write(vault, &folder, prune, |_, _| {}).map(drop),
             |state, result, _| match result {
-                Ok(()) => state.tell("Backup gravado ao fechar o cofre"),
+                Ok(()) => state.tell_after("Backup gravado ao fechar o cofre"),
                 Err(e) => {
                     state.quitting = false;
-                    state.fail(format!("O backup ao fechar não foi gravado. {e}"));
+                    state.fail_after(format!("O backup ao fechar não foi gravado. {e}"));
                 }
             },
         );
@@ -227,7 +227,12 @@ impl State {
         if self.quitting {
             return true;
         }
-        self.keep_draft();
+        if let Err(e) = self.keep_draft()
+            && !std::mem::replace(&mut self.editor.warned, true)
+        {
+            self.fail(format!("O rascunho não foi salvo. Feche de novo para sair sem ele. {e}"));
+            return false;
+        }
         let waiting = self.back_up_on_close();
         if self.session.is_some() {
             self.close_session(tx);

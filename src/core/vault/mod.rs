@@ -214,7 +214,7 @@ impl Vault {
         // Sealing what is there now must not approve someone else's change.
         meta.check_manifest(&tx, &self.key, digest(&tx)?)?;
         for (id, item) in save {
-            let data = crypto::encrypt(&self.key, &item_context(id), &item.to_bytes())?;
+            let data = seal_item(&self.key, id, item)?;
             tx.execute("INSERT OR REPLACE INTO items (id, data) VALUES (?1, ?2)", params![id, data])?;
         }
         for id in delete {
@@ -226,6 +226,35 @@ impl Vault {
         tx.commit()?;
         self.fingerprint = Fingerprint::of(&self.path)?;
         Ok(())
+    }
+
+    /// Adds an item to a file that another program changed, beside what that program wrote. The item
+    /// must be a new one, so nothing is replaced. `items` stays out of date: open the vault again after.
+    pub fn add_to_changed_file(&mut self, id: Id, item: &Item) -> Result<(), Error> {
+        let fingerprint = Fingerprint::of(&self.path)?;
+        let connection = connect(&self.path)?;
+        // Only the manifest proves that this is still the same vault, with the same key.
+        if !Meta::read(&connection)?.has_manifest {
+            return Err(Error::ChangedOutside);
+        }
+        let connection = std::mem::replace(&mut self.connection, connection);
+        let fingerprint = std::mem::replace(&mut self.fingerprint, fingerprint);
+        let result = self.apply(&[(id, item.clone())], &[]);
+        if result.is_err() {
+            // Still out of date, so the next write must be refused as well.
+            (self.connection, self.fingerprint) = (connection, fingerprint);
+        }
+        result
+    }
+
+    /// An item that only this vault can read, to keep outside it for a while.
+    pub fn seal_item(&self, id: &Id, item: &Item) -> Result<Vec<u8>, Error> {
+        Ok(seal_item(&self.key, id, item)?)
+    }
+
+    /// `None` when another vault sealed it.
+    pub fn open_item(&self, id: &Id, data: &[u8]) -> Option<Item> {
+        open_item(&self.key, id, data).ok()
     }
 
     /// Also replaces the data key, so the old password plus an old copy cannot open the new file.
@@ -413,12 +442,20 @@ fn read_items_with(connection: &Connection, key: &Key, mut each: impl FnMut(usiz
         let id: Id = row.get(0)?;
         let data: Vec<u8> = row.get(1)?;
         add_to_digest(&mut hash, &id, &data);
-        let plain = crypto::decrypt(key, &item_context(&id), &data)?;
-        items.push((id, Item::from_bytes(&plain).map_err(|_| crypto::Error::Unopened)?));
+        items.push((id, open_item(key, &id, &data)?));
         each(items.len());
     }
     Meta::read(&tx)?.check_manifest(&tx, key, hash.finalize().into())?;
     Ok(items)
+}
+
+fn seal_item(key: &Key, id: &Id, item: &Item) -> Result<Vec<u8>, crypto::Error> {
+    crypto::encrypt(key, &item_context(id), &item.to_bytes())
+}
+
+fn open_item(key: &Key, id: &Id, data: &[u8]) -> Result<Item, crypto::Error> {
+    let plain = crypto::decrypt(key, &item_context(id), data)?;
+    Item::from_bytes(&plain).map_err(|_| crypto::Error::Unopened)
 }
 
 fn key_context(vault_id: &Id) -> Vec<u8> {
@@ -692,6 +729,44 @@ mod tests {
         let mut second = Vault::open(&dir.vault(), PASSWORD).unwrap();
         first.apply(&save, &[]).unwrap();
         assert!(matches!(second.apply(&[], &[save[0].0]), Err(Error::ChangedOutside)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_changed_file_takes_a_new_item_only_if_it_is_the_same_vault() {
+        let (dir, elsewhere) = (TempDir::new(), TempDir::new());
+        let mut vault = Vault::create_with(&dir.vault(), PASSWORD, LIGHT).unwrap();
+        let replace_with = |bytes: &[u8]| {
+            let download = dir.0.join("download");
+            fs::write(&download, bytes).unwrap();
+            fs::rename(&download, dir.vault()).unwrap();
+        };
+        let same = fs::read(dir.vault()).unwrap();
+        Vault::create_with(&elsewhere.vault(), PASSWORD, LIGHT).unwrap();
+        let other = fs::read(elsewhere.vault()).unwrap();
+        make_old(&elsewhere.vault(), None);
+        let other_and_old = fs::read(elsewhere.vault()).unwrap();
+
+        for foreign in [other, other_and_old] {
+            replace_with(&foreign);
+            assert!(vault.add_to_changed_file(new_id(), &login("A", "one")).is_err());
+            assert!(matches!(vault.apply(&[(new_id(), login("A", "one"))], &[]), Err(Error::ChangedOutside)));
+            assert!(fs::read(dir.vault()).unwrap() == foreign);
+        }
+        replace_with(&same);
+        vault.add_to_changed_file(new_id(), &login("A", "one")).unwrap();
+        assert_eq!(Vault::open(&dir.vault(), PASSWORD).unwrap().items().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_sealed_item_only_opens_in_its_vault() {
+        let (dir, elsewhere) = (TempDir::new(), TempDir::new());
+        let vault = Vault::create_with(&dir.vault(), PASSWORD, LIGHT).unwrap();
+        let other = Vault::create_with(&elsewhere.vault(), PASSWORD, LIGHT).unwrap();
+        let (id, item) = (new_id(), login("A", "one"));
+        let sealed = vault.seal_item(&id, &item).unwrap();
+        assert!(vault.open_item(&id, &sealed) == Some(item));
+        assert!(other.open_item(&id, &sealed).is_none());
     }
 
     #[test]
