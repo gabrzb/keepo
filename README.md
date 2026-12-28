@@ -162,7 +162,11 @@ src/ui/components/   parts shared by several screens
 
 ```sh
 cargo test --locked
+cargo fmt --all --check
+cargo clippy --locked --all-targets
 ```
+
+CI runs all three, and checks the dependencies for known vulnerabilities with `cargo audit`.
 
 The `inspect` feature adds ready-made scenes with a fictional vault. The images in this README come from them:
 
