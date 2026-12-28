@@ -1,7 +1,7 @@
 use rune::{El, ScrollSpec, Tx, col, el, row, text};
 
 use super::setting_line;
-use crate::core::settings::{Order, Start, Theme};
+use crate::core::settings::{Order, Settings, Start, Theme};
 use crate::ui::components::{Side, Tone, button, key_on_ring, segmented, stepper, switch};
 use crate::ui::dialog::Dialog;
 use crate::ui::state::{Session, State};
@@ -102,7 +102,9 @@ fn app(state: &State) -> Vec<El> {
             "Tamanho do texto",
             false,
             stepper(side, "text-size", "Tamanho do texto", &format!("{} px", settings.text_size), |s, by| {
-                s.settings.text_size = s.settings.text_size.saturating_add_signed(by).clamp(12, 20);
+                let sizes = Settings::TEXT_SIZES;
+                s.settings.text_size =
+                    s.settings.text_size.saturating_add_signed(by).clamp(*sizes.start(), *sizes.end());
                 s.save_settings();
             }),
         ),

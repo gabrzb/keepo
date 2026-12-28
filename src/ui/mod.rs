@@ -33,11 +33,13 @@ use screens::{
 use state::{Page, Screen, State};
 use theme::{BODY, Palette, TITLE};
 
-use crate::core::settings::Theme;
+use crate::core::settings::{Settings, Theme};
 
 const SHUTDOWN_WAIT: std::time::Duration = std::time::Duration::from_secs(4);
 
 const DISSOLVE: f32 = 0.22;
+/// A transition cannot last zero.
+const AT_ONCE: f32 = 0.001;
 /// Shorter: the sidebar changes pages often.
 const PAGE_DISSOLVE: f32 = 0.12;
 
@@ -141,7 +143,7 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
     });
     let (width, height) = cx.window_size();
     let (width, height) = (width * state.zoom.get(), height * state.zoom.get());
-    let zoom = layout::zoom((width, height), state.settings.text_size as f32 / 14.0);
+    let zoom = layout::zoom((width, height), state.settings.text_size as f32 / Settings::USUAL_TEXT_SIZE as f32);
     state.zoom.set(zoom);
     cx.zoom(zoom);
     let [top, right, bottom, left] = cx.safe_area();
@@ -172,7 +174,7 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
         el().key("stage").absolute(left, top).size(width, height).clip_soft(0.0).fill(theme::surface_secret()).child(
             back.key("back").w_full().h_full().children(match (state.screen, &state.session) {
                 (Screen::Create, _) => {
-                    let leave = if state.opening.is_some() { 0.001 } else { DISSOLVE };
+                    let leave = if state.opening.is_some() { AT_ONCE } else { DISSOLVE };
                     Some(dissolve_in(leave, "create-screen", create::view(state)))
                 }
                 (Screen::Login, _) => None,
@@ -203,12 +205,12 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
                     };
                     Some(dissolve("vault-screen", all.w_full().h_full()))
                 }
-                _ => Some(dissolve_in(0.001, "vaults-screen", vaults::view(state))),
+                _ => Some(dissolve_in(AT_ONCE, "vaults-screen", vaults::view(state))),
             }),
         );
     // Its own layer: a screen on its way out paints over what comes after it in the same layer.
     let front = (state.screen == Screen::Login).then(|| {
-        let leave = if state.opening.is_some() { 0.001 } else { DISSOLVE };
+        let leave = if state.opening.is_some() { AT_ONCE } else { DISSOLVE };
         dissolve_in(leave, "login-screen", login::view(state))
     });
     stage = stage.child(el().key("front").absolute(0.0, 0.0).w_full().h_full().children(front));
@@ -296,7 +298,7 @@ fn dissolve(key: &str, content: El) -> El {
 }
 
 fn dissolve_in(leave: f32, key: &str, content: El) -> El {
-    let enter = Curve::tween(0.001, Easing::LINEAR);
+    let enter = Curve::tween(AT_ONCE, Easing::LINEAR);
     col()
         .key(key)
         .w_full()
