@@ -348,9 +348,10 @@ impl State {
         });
     }
 
-    /// Teeth of the key that stands for `secret`.
+    /// Teeth of the key that stands for `secret`, the same for all unless the user wants the real length.
     pub fn teeth(&self, secret: &str) -> usize {
-        if self.settings.show_real_length { secret.chars().count() } else { 16 }
+        const ANY_LENGTH: usize = 16;
+        if self.settings.show_real_length { secret.chars().count() } else { ANY_LENGTH }
     }
 
     pub fn default_options(&self) -> Options {

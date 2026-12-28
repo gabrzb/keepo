@@ -4,7 +4,7 @@
 
 A desktop password manager that works offline. Passwords, notes and Wi-Fi networks live in one encrypted file, wherever you choose to keep it. There is no account and no server.
 
-![Keepo's password list, grouped by folder, with warnings for repeated and very common passwords, beside an open entry whose key has one mark for every character](assets/screenshots/passwords.png)
+![Keepo's password list, grouped by folder, with warnings for repeated and very common passwords, beside an open entry drawn as a key](assets/screenshots/passwords.png)
 
 > [!WARNING]
 > There is no password recovery. If you forget the vault password, or lose the key file when the vault requires one, you lose access to everything, including the backups.
@@ -85,7 +85,7 @@ A build you made has another key, so the official APK does not install over it: 
 
 ## Getting started
 
-1. Create a vault with a strong password: 12 or more characters with upper and lower case, a number and a symbol, or four or more unrelated words. Keepo ticks off each rule as you type, and refuses passwords that are easy to guess, in English or Portuguese.
+1. Create a vault with a strong password: 12 or more characters with upper and lower case, a number and a symbol, or four or more unrelated words. A name with a year, like `Joaopedro2015@`, is refused even when it has all of those. Keepo ticks off each rule as you type, and refuses passwords that are easy to guess, in English or Portuguese.
 2. To bring passwords from another program, export a CSV and click **Importar CSV** (Import CSV) on the **Todos os registros** (All entries) page. Delete the CSV afterwards, because it holds everything unprotected.
 3. Under **Backup**, choose a folder, preferably on another disk.
 

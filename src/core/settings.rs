@@ -114,7 +114,7 @@ impl Default for Settings {
             password_skip_lookalikes: false,
             password_by_words: false,
             password_words: 6,
-            show_real_length: true,
+            show_real_length: false,
         }
     }
 }

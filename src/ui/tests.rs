@@ -603,6 +603,14 @@ fn a_new_entry_with_only_a_username_is_unsaved_work() {
 }
 
 #[test]
+fn the_length_of_a_password_only_shows_when_asked() {
+    let mut state = State::default();
+    assert_eq!(state.teeth("curta"), state.teeth("uma senha bem mais longa"));
+    state.settings.show_real_length = true;
+    assert_eq!(state.teeth("curta"), 5);
+}
+
+#[test]
 fn leaving_while_a_vault_opens_drops_the_result() {
     let mut app = App::open(demo::items());
     app.click("lock");
