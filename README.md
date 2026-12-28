@@ -1,95 +1,64 @@
-# Keepo
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-dark.svg">
+    <img src="assets/logo/logo-light.svg" alt="Keepo" width="400">
+  </picture>
+</h1>
 
-[![CI](https://github.com/gabrzb/keepo/actions/workflows/ci.yml/badge.svg)](https://github.com/gabrzb/keepo/actions/workflows/ci.yml)
+<p align="center">
+  <img src="assets/screenshots/passwords.png" alt="Keepo's password list, grouped by folder, with warnings for repeated and very common passwords, beside an open entry drawn as a key" width="800">
+</p>
 
-A desktop password manager that works offline. Passwords, notes and Wi-Fi networks live in one encrypted file, wherever you choose to keep it. There is no account and no server.
+<p align="center"><strong>Passwords, notes and Wi-Fi networks in one encrypted file.</strong></p>
 
-![Keepo's password list, grouped by folder, with warnings for repeated and very common passwords, beside an open entry drawn as a key](assets/screenshots/passwords.png)
+<p align="center">
+  <a href="https://github.com/gabrzb/keepo/actions/workflows/ci.yml"><img src="https://github.com/gabrzb/keepo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/gabrzb/keepo/releases/latest"><img src="https://img.shields.io/github/v/release/gabrzb/keepo" alt="Latest release"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2024-orange" alt="Rust 2024 edition"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/gabrzb/keepo" alt="License"></a>
+</p>
+
+Keepo is a password manager that works offline, for Linux, Windows, macOS and Android. Your vault is a file that stays wherever you choose to keep it, with no account and no server. The interface is in Brazilian Portuguese only. Keepo has had no external audit.
 
 > [!WARNING]
 > There is no password recovery. If you forget the vault password, or lose the key file when the vault requires one, you lose access to everything, including the backups.
 
-Keepo was called Lacre before. It still opens `.lacre` vaults and backups, and moves the old preferences to the new folder.
-
-It has had no external audit. The interface is in Brazilian Portuguese only. See [Installation](#installation).
-
-## Features
-
-- **Overview:** the first page shows entries as lock pins, as many as fit, starting with the passwords that need attention, which sit out of line. The entries you used last appear below.
-- **Entries:** stores passwords, notes and Wi-Fi networks, with folders and search.
-- **Two-factor codes:** generates TOTP codes from a site's key or `otpauth://` link.
-- **Generator:** creates passwords of 8 to 64 characters, or of 4 to 9 Portuguese words.
-- **Warnings:** points out passwords that are very common, short, repeated, weak or more than a year old. You can ignore a warning, or turn off the one about age. The check runs on your device.
-- **History and trash:** keeps the last 10 passwords of each entry, and deleted entries for 30 days.
-- **Backups:** copies the vault to another folder, on demand or daily. Automatic backups are off by default.
-- **Import:** reads CSV files from Chrome, Firefox, Safari, Bitwarden and KeePassXC.
-- **Preferences:** has four themes, adjustable text size, reduced motion, list order and the page to open first. On a computer, Keepo can also start when you log in.
+## A quick tour
 
 | Unlocking | Generator | Security |
 | --- | --- | --- |
 | ![Unlock screen, with a key that pushes one more lock pin for each character typed](assets/screenshots/login.png) | ![Generator, with a safe dial that has one mark for each character](assets/screenshots/generator.png) | ![Security screen, where entries with the same password hang from one key](assets/screenshots/security.png) |
 
-## Installation
+## Highlights
 
-Download the file for your system from the [releases page](https://github.com/gabrzb/keepo/releases). If there is no release there yet, [build from source](#building-from-source).
+- **Everything in one place.** Passwords, notes and Wi-Fi networks, with folders, search and two-factor (TOTP) codes.
+- **Warnings that help.** Points out passwords that are very common, short, repeated, weak or more than a year old. The check runs on your device.
+- **A generator for both tastes.** Passwords of 8 to 64 characters, or of 4 to 9 Portuguese words.
+- **Room for mistakes.** Keeps the last 10 passwords of each entry, deleted entries for 30 days, and backups in another folder if you want them.
+- **Easy to move in.** Reads CSV files from Chrome, Firefox, Safari, Bitwarden and KeePassXC.
+- **Careful with secrets.** Argon2id and XChaCha20-Poly1305, an optional key file, and a vault that locks by itself.
 
-| System | File | Needs |
-| --- | --- | --- |
-| Linux | `Keepo-X.Y.Z-linux-amd64.deb` or `Keepo-X.Y.Z-linux-x86_64.AppImage` | x86_64 and glibc 2.39 (Ubuntu 24.04 or newer) |
-| Windows | `Keepo-X.Y.Z-setup.exe` | Windows 10 or newer, 64-bit |
-| macOS | `Keepo-X.Y.Z-macos-arm64.dmg` | Apple Silicon, macOS 13 or newer. There is no Intel package |
-| Android | `Keepo-X.Y.Z-android-arm64.apk` | Android 8 or newer, arm64 |
-| iOS | None | CI checks that the code compiles, but there is no app yet |
+## Install
 
-- **Linux:** install the `.deb` with `sudo apt install ./Keepo-X.Y.Z-linux-amd64.deb`, which also installs the libraries it needs. The AppImage runs after `chmod +x`, but uses the system's own libraries. Their names on Ubuntu are `libfontconfig1`, `libvulkan1`, `libwayland-client0`, `libx11-6`, `libxcb1`, `libxkbcommon0` and `libxkbcommon-x11-0`.
-- **Windows:** the package has no paid certificate, so Windows shows "Windows protected your PC". Click **More info**, then **Run anyway**. To uninstall, close Keepo first. Uninstalling keeps your vaults, backups and preferences.
-- **macOS:** open the file and copy Keepo to Applications. The package has no paid certificate, so macOS blocks the app until you allow it in **System Settings > Privacy & Security**.
-- **Android:** open the APK and allow installs from that source when asked.
+Download the file for your system from the [Releases](../../releases) page:
+
+| System | File |
+| --- | --- |
+| Linux | `.deb` or `.AppImage`, x86_64 |
+| Windows 10 or newer | `-setup.exe`, 64-bit |
+| macOS 13 or newer | `.dmg`, Apple Silicon |
+| Android 8 or newer | `.apk`, arm64 |
+
+The Windows and macOS packages have no paid certificate, so the system asks before opening them. [Installing Keepo](docs/INSTALL.md) explains what to do on each system, how to check a download and how to build from source.
 
 > [!CAUTION]
-> To update on Android, install the new APK over the old one. **Never uninstall first:** uninstalling deletes the vault. If you must uninstall, save a copy of the vault before.
-
-On Android the vault lives inside the app. On the **Backup** page, **Salvar uma cópia** (Save a copy) writes one wherever you choose; there are no automatic backups there. A vault that requires a key file opens on Android, but you can only turn that requirement on from a computer.
-
-### Checking a download
-
-Each release has a `SHA256SUMS` file. Download it to the same folder as the package, then run:
-
-```sh
-sha256sum -c --ignore-missing SHA256SUMS       # Linux
-shasum -a 256 -c --ignore-missing SHA256SUMS   # macOS
-```
-
-On Windows, run `Get-FileHash Keepo-X.Y.Z-setup.exe` in PowerShell and compare the result with that file's line in `SHA256SUMS`. Upper or lower case makes no difference.
-
-### Building from source
-
-You need stable [Rust](https://rustup.rs) and a C compiler, which builds the bundled SQLite. An internet connection is only needed to download the dependencies.
-
-```sh
-git clone https://github.com/gabrzb/keepo.git
-cd keepo
-cargo build --release --locked
-./target/release/keepo
-```
-
-On Windows, the program is at `target\release\keepo.exe`. On Linux with X11, also install the `libxkbcommon-x11` library (`libxkbcommon-x11-0` on Ubuntu).
-
-To build and run it on an Android device, install the [Rune](https://github.com/anomalyco/rune) command line and the tools listed in its `ANDROID.md`, then run:
-
-```sh
-rune android run --manifest-path android/Cargo.toml --abi arm64-v8a
-```
-
-A build you made has another key, so the official APK does not install over it: save a copy of the vault before switching, because you have to uninstall first.
+> On Android, update by installing the new APK over the old one. **Never uninstall first:** uninstalling deletes the vault.
 
 ## Getting started
 
-1. Create a vault with a strong password: 12 or more characters with upper and lower case, a number and a symbol, or four or more unrelated words. A name with a year, like `Joaopedro2015@`, is refused even when it has all of those. Keepo ticks off each rule as you type, and refuses passwords that are easy to guess, in English or Portuguese.
-2. To bring passwords from another program, export a CSV and click **Importar CSV** (Import CSV) on the **Todos os registros** (All entries) page. Delete the CSV afterwards, because it holds everything unprotected.
+1. Create a vault with a strong password: 12 or more characters of every kind, or four or more unrelated words.
+2. To bring your passwords, export a CSV from the other program and click **Importar CSV** (Import CSV) on the **Todos os registros** (All entries) page. Delete the CSV afterwards, because it holds everything unprotected.
 3. Under **Backup**, choose a folder, preferably on another disk.
-
-Where a page needs explaining, the info button at the top right tells you more about it.
 
 | Shortcut | Action |
 | --- | --- |
@@ -100,107 +69,13 @@ Where a page needs explaining, the info button at the top right tells you more a
 
 On macOS, use `Cmd` instead of `Ctrl`.
 
-## Security
+## Learn more
 
-### How the vault is protected
-
-1. Argon2id (256 MiB of memory, 3 passes) turns the vault password into a key. If the vault uses a key file, it goes into this step too.
-2. That key unlocks a second, randomly generated key, which encrypts the entries.
-3. Each entry is encrypted separately with XChaCha20-Poly1305. Keepo refuses to open the vault if an entry was altered or swapped with another.
-4. An authenticated manifest covers the whole set of entries, so Keepo also refuses a vault where another program removed, added or rolled back an entry.
-
-Changing the vault password also replaces the second key and encrypts everything again. Older backups still open with the password they were made with.
-
-Vaults from before the manifest are upgraded the first time they open, and older versions of the program cannot open them afterwards.
-
-### While the program is open
-
-- The vault locks after 5 minutes without use, when the computer sleeps and when the screen is locked. Locking on minimize, or on leaving the app on Android, is optional.
-- A copied password leaves the clipboard after 30 seconds, and a revealed password is hidden again after the same time. You can change these delays, and the one for locking, in the **Segurança** (Security) tab of **Preferências** (Preferences).
-- From the third wrong password in a row, you have to wait before trying again, for up to 30 seconds.
-- On Android, the app is hidden from screenshots and from the recent apps preview.
-- On Linux and macOS, the program limits core dumps so that a crash does not write the open vault to disk.
-
-### What it does not protect against
-
-- **A compromised computer:** malware can read what you type, copy or show on the screen.
-- **An old copy of the whole file:** if someone replaces the vault with an earlier copy of itself, Keepo cannot tell.
-- **Unencrypted details:** the vault file reveals how many items it has and the approximate size of each. The preferences file stores the paths of vaults, backups and key files in plain text.
-- **Shared folders on Windows:** anyone who can read the folder can copy the encrypted vault. On Linux and macOS, the file is created for your user only.
-
-### Checking that it stays offline
-
-```sh
-./check-offline.sh --crates-only  # looks for network libraries in the dependencies
-./check-offline.sh                # also opens the program and counts connection attempts
-```
-
-CI runs the first form. The second only works on Linux, in a graphical session.
-
-## Files and backups
-
-| What | Where |
-| --- | --- |
-| Vault (`.keepo`) | In the folder you choose |
-| Preferences | `~/.config/keepo/settings.json`, or under `$XDG_CONFIG_HOME/keepo` |
-| Backups | In the chosen folder, named like `Casa-20261222T120000Z.keepo` |
-
-Each copy is reopened, decrypted and compared with the vault before it counts as a backup. When you restore one, the current vault is kept next to it with `-before-restore` in its name.
-
-Automatic backups run at the chosen hour while the vault is open, and when the vault closes if something changed. Only they delete old copies. With the default retention of 1 year, Keepo keeps every copy from the last 48 hours, plus the newest copy from each of the last 7 days, 4 weeks and 12 months that have one.
-
-## Development
-
-Keepo is written in Rust, with its interface built on [Rune](https://github.com/anomalyco/rune) and its storage on SQLite.
-
-```text
-src/core/            encryption, vault, backups, import and generator, with no interface
-src/ui/              state, shortcuts and dialogs
-src/ui/screens/      one file per screen
-src/ui/components/   parts shared by several screens
-```
-
-```sh
-cargo test --locked
-cargo fmt --all --check
-cargo clippy --locked --all-targets
-```
-
-CI runs all three, and checks the dependencies for known vulnerabilities with `cargo audit`.
-
-The `inspect` feature adds ready-made scenes with a fictional vault. The images in this README come from them:
-
-```sh
-cargo run --features inspect -- --scene one-time-code --snap assets/screenshots/passwords.png
-```
-
-The scenes are in [`src/ui/demo.rs`](src/ui/demo.rs). Do not enable `inspect` in builds you use with real data, because it opens an inspection socket.
-
-### Releasing
-
-1. Describe the changes under `Unreleased` in [`CHANGELOG.md`](CHANGELOG.md) and commit.
-2. On `main`, run `./release.sh X.Y.Z`. It sets the version, commits and tags.
-3. Push with the command it prints: `git push --atomic origin main vX.Y.Z`.
-
-CI then tests, packages, opens each package (on Android, an x86_64 build of it) and drafts the release. Once the run has ended, check the draft and publish it.
-
-If a tagged run fails for a passing reason or a wrong secret, fix the secret if needed and use **Re-run failed jobs**. If a file must change, release the next patch version.
-
-`gh workflow run release.yml` rehearses all of this without creating a release. It also skips the version check, and signs only a copy of the APK, to test the key: the one it leaves for download has a throwaway key.
-
-#### Android signing key
-
-Set it up once, before the first release, with `keytool` (from a JDK) and `gh`, in the repository folder. Both ask for the password on screen.
-
-```sh
-keytool -genkeypair -storetype PKCS12 -keystore ~/keepo-release.keystore -alias keepo -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Keepo"
-keytool -exportcert -keystore ~/keepo-release.keystore -alias keepo -file ~/keepo-cert.der
-sha256sum ~/keepo-cert.der | cut -d' ' -f1 > android/signing-cert.sha256
-base64 -w0 ~/keepo-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64
-gh secret set ANDROID_STORE_PASS
-```
-
-Commit `android/signing-cert.sha256`: `release.sh` refuses to run without it. Keep a copy of the key and its password outside GitHub: without them nobody can update the app without losing the vault.
+- **[User guide](docs/GUIDE.md)**: every feature, where files are stored and how backups work.
+- **[Installing Keepo](docs/INSTALL.md)**: each system in detail, checking a download and building from source.
+- **[Security](docs/SECURITY.md)**: how the vault is protected, and what Keepo cannot protect against.
+- **[Development](docs/DEVELOPMENT.md)**: how the code is organized, and the checks it must pass.
+- **[Changelog](CHANGELOG.md)**: what changed in each version.
 
 ## Credits
 

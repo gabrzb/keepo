@@ -52,7 +52,7 @@ release() {
     [[ $version =~ $semver ]] || die "expected X.Y.Z, with minor and patch up to 99, got '$version'"
     [ "$(git symbolic-ref -q --short HEAD)" = main ] || die "not on branch main"
     [ -z "$(git status --porcelain --untracked-files=no)" ] || die "there are uncommitted changes"
-    git ls-files --error-unmatch "$cert" >/dev/null 2>&1 || die "$cert is not committed (see README, Releasing)"
+    git ls-files --error-unmatch "$cert" >/dev/null 2>&1 || die "$cert is not committed"
     [[ $(cat "$cert") =~ ^[0-9a-f]{64}$ ]] || die "$cert is not one line of 64 lowercase hex digits"
     current=$(cargo_version Cargo.toml)
     [ "$(code "$version")" -ge "$(code "$current")" ] || die "$version is lower than $current"
