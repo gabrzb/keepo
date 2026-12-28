@@ -140,15 +140,17 @@ fn without_accents(password: &str) -> Zeroizing<String> {
     plain
 }
 
-fn score(password: &str) -> Score {
-    zxcvbn::zxcvbn(&without_accents(password), &PORTUGUESE).score()
+fn rate(password: &str) -> zxcvbn::Entropy {
+    zxcvbn::zxcvbn(&without_accents(password), &PORTUGUESE)
 }
 
 pub fn is_strong(password: &str) -> bool {
-    score(password) >= Score::Three
+    rate(password).score() >= Score::Three
 }
 
 const MASTER_LENGTH: usize = 12;
+/// Powers of ten. The best score starts at 10, which a name and a year with a symbol still reach.
+const MASTER_GUESSES: f64 = 11.0;
 
 pub struct MasterRules {
     pub long: bool,
@@ -165,7 +167,7 @@ pub fn master_rules(password: &str) -> MasterRules {
         both_cases: has(char::is_lowercase) && has(char::is_uppercase),
         digit: has(char::is_numeric),
         symbol: has(|c| !c.is_alphanumeric()),
-        hard_to_guess: is_strong(password),
+        hard_to_guess: rate(password).guesses_log10() >= MASTER_GUESSES,
     }
 }
 
@@ -180,7 +182,7 @@ pub fn is_strong_phrase(password: &str) -> bool {
     // zxcvbn takes each space or hyphen for a random character, even in a famous phrase.
     let mut joined = Zeroizing::new(String::with_capacity(password.len()));
     joined.extend(password.chars().filter(|c| c.is_alphanumeric()));
-    score(password) >= Score::Four && score(&joined) >= Score::Four
+    rate(password).guesses_log10() >= MASTER_GUESSES && rate(&joined).score() >= Score::Four
 }
 
 pub fn is_common(password: &str) -> bool {
@@ -323,13 +325,25 @@ mod tests {
             [rules.long, rules.both_cases, rules.digit, rules.symbol, rules.hard_to_guess]
         };
         assert_eq!(met(""), [false; 5]);
-        assert_eq!(met("MeuGato2024!"), [true; 5]);
+        assert_eq!(met("G4to&Lua-Sofa_Mesa"), [true; 5]);
+        assert_eq!(met("Flamengo2024!!"), [true, true, true, true, false]);
         assert_eq!(met("Senha123456!"), [true, true, true, true, false]);
-        assert_eq!(met("MeuGato2024"), [false, true, true, false, true]);
-        for accepted in ["MeuGato2024!", "Maria.Clara1990", "jabuti-varanda-82-chuva"] {
+        assert_eq!(met("MeuGato2024"), [false, true, true, false, false]);
+        for accepted in ["G4to&Lua-Sofa_Mesa", "tR7#kQ2v-Lx9dK4p", "jabuti-varanda-82-chuva"] {
             assert!(is_strong_master(accepted), "{accepted}");
         }
-        for refused in ["Senha123456!", "P@ssw0rd1234", "Aa1!Aa1!Aa1!", "MeuGato2024", "meugato2024!"] {
+        for refused in [
+            "Senha123456!",
+            "P@ssw0rd1234",
+            "Aa1!Aa1!Aa1!",
+            "MeuGato2024",
+            "meugato2024!",
+            "MeuGato2024!",
+            "Flamengo2024!!",
+            "Joaopedro2015@",
+            "Maria.Clara1990",
+            "Brasil@2026Copa",
+        ] {
             assert!(!is_strong_master(refused), "{refused}");
         }
     }
