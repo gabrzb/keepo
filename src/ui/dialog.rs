@@ -10,7 +10,7 @@ use zeroize::Zeroizing;
 use super::editor::Editor;
 use super::format;
 use super::layout;
-use super::state::{Page, Screen, State, fresh_id, line};
+use super::state::{Page, Screen, State, fresh_id, line, locked};
 use crate::core::import::{self, Plan};
 use crate::core::keyfile;
 use crate::core::model::{Entry, Id, Item, Kind};
@@ -269,7 +269,7 @@ impl State {
         self.notice = None;
         self.busy = true;
         self.run(
-            move || vault.lock().unwrap_or_else(|e| e.into_inner()).change_password(&current, &new),
+            move || locked(&vault).change_password(&current, &new),
             |state, result, _| {
                 state.busy = false;
                 match result {
@@ -299,7 +299,7 @@ impl State {
         self.busy = true;
         self.run(
             move || {
-                let mut vault = vault.lock().unwrap_or_else(|e| e.into_inner());
+                let mut vault = locked(&vault);
                 let key = match &chosen {
                     Some(path) => Some(keyfile::read(path)?),
                     None => vault.key_file().cloned(),
@@ -347,7 +347,7 @@ impl State {
         self.busy = true;
         self.run(
             move || {
-                let mut vault = vault.lock().unwrap_or_else(|e| e.into_inner());
+                let mut vault = locked(&vault);
                 vault.while_closed(|path| Ok(fs::remove_file(path)?))
             },
             move |state, result, tx| {

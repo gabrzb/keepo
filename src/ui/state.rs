@@ -431,7 +431,7 @@ impl Session {
     }
 
     pub fn vault(&self) -> MutexGuard<'_, Vault> {
-        self.vault.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.vault)
     }
 
     pub fn apply(&mut self, save: Vec<(Id, Item)>, delete: &[Id]) -> Result<(), Error> {
@@ -553,6 +553,11 @@ impl Session {
             .map(|(id, entry)| (*id, Item::Entry(Entry { folder, ..entry.clone() })))
             .collect()
     }
+}
+
+/// A panic in another job leaves the vault usable: each write is a transaction.
+pub fn locked(vault: &Mutex<Vault>) -> MutexGuard<'_, Vault> {
+    vault.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub fn fresh_id() -> Result<Id, crypto::Error> {

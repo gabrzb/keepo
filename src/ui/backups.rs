@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use rune::{FileDialogOptions, Tx};
 
-use super::state::{BACKUP_CELLS, Session, State};
+use super::state::{BACKUP_CELLS, Session, State, locked};
 use crate::core::settings::KnownVault;
 use crate::core::vault::backup::Backup;
 use crate::core::vault::retention::{Keep, is_due};
@@ -22,7 +22,7 @@ fn write(
     progress: impl Fn(usize, usize),
 ) -> Result<Vec<Backup>, Error> {
     let (snapshot, archive) = {
-        let mut vault = vault.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut vault = locked(&vault);
         (vault.snapshot()?, vault.archive()?)
     };
     drop(vault);
@@ -90,7 +90,7 @@ impl State {
         let owner = Arc::downgrade(&vault);
         self.run(
             move || {
-                let archive = vault.lock().unwrap_or_else(PoisonError::into_inner).archive()?;
+                let archive = locked(&vault).archive()?;
                 drop(vault);
                 archive.list(&folder)
             },

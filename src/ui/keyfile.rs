@@ -1,13 +1,13 @@
 use std::fs;
 use std::path::PathBuf;
-use std::sync::{Arc, PoisonError};
+use std::sync::Arc;
 
 use rune::{FileDialogOptions, Tx};
 use zeroize::Zeroizing;
 
 use super::dialog::Dialog;
 use super::format;
-use super::state::State;
+use super::state::{State, locked};
 use crate::core::crypto::Key;
 use crate::core::keyfile;
 use crate::core::vault::{Error, Vault};
@@ -81,7 +81,7 @@ impl State {
         self.notice = None;
         self.busy = true;
         self.run(
-            move || change(&mut vault.lock().unwrap_or_else(PoisonError::into_inner), &password),
+            move || change(&mut locked(&vault), &password),
             move |state, result, _| {
                 let on = file.is_some();
                 if result.is_ok() {
