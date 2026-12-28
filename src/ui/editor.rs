@@ -2,7 +2,8 @@ use jiff::Timestamp;
 use rune::{TextEdit, Tx};
 use zeroize::Zeroizing;
 
-use super::state::{State, fresh_id, line};
+use super::session::fresh_id;
+use super::state::{State, line};
 use crate::core::model::{Content, Entry, Id, Item, Kind};
 use crate::core::totp::Totp;
 use crate::core::{crypto, generator};

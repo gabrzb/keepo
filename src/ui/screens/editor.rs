@@ -1,13 +1,14 @@
 use rune::{El, ScrollSpec, Tx, col, row, text};
 
-use super::entries::line_button;
+use super::opened::line_button;
 use super::title_bar;
 use crate::core::model::{Id, Kind};
 use crate::ui::components::{
     Side, Tone, button, field, info_button, labeled, name_side, section, segmented, split, stepper, switch,
 };
 use crate::ui::editor::{Editor, USUAL_SECURITY};
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, TITLE};
 use crate::ui::{format, icons, info, layout};
 

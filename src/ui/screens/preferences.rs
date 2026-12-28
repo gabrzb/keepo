@@ -4,7 +4,8 @@ use super::setting_line;
 use crate::core::settings::{Order, Settings, Start, Theme};
 use crate::ui::components::{Side, Tone, button, key_on_ring, segmented, stepper, switch};
 use crate::ui::dialog::Dialog;
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme::{self, TITLE};
 use crate::ui::{format, icons, layout};
 

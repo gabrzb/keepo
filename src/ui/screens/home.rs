@@ -7,7 +7,8 @@ use crate::ui::components::{Pin, Side, Tone, VaultLock, button, icon_button, inf
 use crate::ui::format;
 use crate::ui::icons;
 use crate::ui::layout;
-use crate::ui::state::{Page, Screen, Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::{Page, Screen, State};
 use crate::ui::theme::{self, BODY, DISPLAY, HEADLINE, TITLE};
 
 const SHOWN_USED: usize = 4;

@@ -1,10 +1,11 @@
 use rune::{El, Spring, Tx, col, el, text};
 
-use super::entries;
+use super::opened;
 use crate::core::model::{Entry, Id};
 use crate::ui::components::{Tone, button};
 use crate::ui::icons;
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme;
 use crate::ui::{format, layout};
 
@@ -45,16 +46,16 @@ pub fn open(session: &Session, id: Id, entry: &Entry, note: &str) -> El {
         lines = lines.child(row.motion(Spring::new(0.18, 0.0)));
     }
     let compact = layout::compact();
-    let width = entries::opened_width();
+    let width = opened::opened_width();
     let tall = if compact { 72.0 } else { 96.0 };
-    let count = text(format::detail(entry)).font(entries::VALUE).color(theme::text_on_pin()).pr(tall * 0.24);
-    let head = entries::tag(&entry.name, theme::pin_note(), width, tall, tall / 2.0).child(count);
+    let count = text(format::detail(entry)).font(opened::VALUE).color(theme::text_on_pin()).pr(tall * 0.24);
+    let head = opened::tag(&entry.name, theme::pin_note(), width, tall, tall / 2.0).child(count);
     let copy = button(Tone::PrimaryOnSecret, "opened-copy", Some(&icons::COPY), "Copiar")
         .on_press(move |s: &mut State, tx: &mut Tx| s.copy(id, tx));
-    let show = entries::show_button(id, shown, if shown { "Esconder" } else { "Mostrar tudo" });
-    let [edit, delete] = entries::edit_buttons(id);
+    let show = opened::show_button(id, shown, if shown { "Esconder" } else { "Mostrar tudo" });
+    let [edit, delete] = opened::edit_buttons(id);
     let (buttons, main) = if compact { (vec![show, edit], Some(copy)) } else { (vec![copy, show, edit], None) };
-    entries::opened(head, vec![lines], buttons, delete, main)
+    opened::opened(head, vec![lines], buttons, delete, main)
 }
 
 fn cover(line: &str) -> String {

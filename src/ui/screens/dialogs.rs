@@ -3,7 +3,8 @@ use rune::{El, ScrollSpec, Tx, col, el, row, text};
 use crate::core::model::{Id, Kind, TRASH_DAYS};
 use crate::ui::components::{Side, Tone, button, disabled, field, icon_button, labeled, password_rules};
 use crate::ui::dialog::Dialog;
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, TITLE};
 use crate::ui::{format, icons, info, layout};
 

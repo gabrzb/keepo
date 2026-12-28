@@ -6,7 +6,8 @@ use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use rune::{FileDialogOptions, Tx};
 
-use super::state::{BACKUP_CELLS, Session, State, locked};
+use super::session::{BACKUP_CELLS, Session, locked};
+use super::state::State;
 use crate::core::settings::KnownVault;
 use crate::core::vault::backup::Backup;
 use crate::core::vault::retention::{Keep, is_due};

@@ -2,7 +2,8 @@ use rune::{Color, El, Icon, ScrollSpec, Spring, col, el, icon, row, text};
 
 use super::{Tone, button, logo};
 use crate::core::model::Kind;
-use crate::ui::state::{Page, Screen, Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::{Page, Screen, State};
 use crate::ui::theme::{self, BODY, TITLE};
 use crate::ui::{format, icons, layout};
 

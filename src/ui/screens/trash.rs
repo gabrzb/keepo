@@ -6,7 +6,8 @@ use super::{backdrop, empty, plain_area, title_bar};
 use crate::core::model::{Entry, Id};
 use crate::ui::components::{Tone, button, icon_button, info_button, name_side, split};
 use crate::ui::dialog::Dialog;
-use crate::ui::state::{Session, State};
+use crate::ui::session::Session;
+use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, TITLE};
 use crate::ui::{format, icons, info, layout};
 

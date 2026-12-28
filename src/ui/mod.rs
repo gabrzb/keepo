@@ -13,6 +13,7 @@ mod jobs;
 mod keyfile;
 mod layout;
 mod screens;
+mod session;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -273,7 +274,7 @@ fn top_bar(state: &State, page: Page) -> El {
         }))
 }
 
-fn menu(state: &State, session: &state::Session, page: Page) -> El {
+fn menu(state: &State, session: &session::Session, page: Page) -> El {
     let slide = Curve::tween(0.2, Easing::EASE_OUT);
     el().key("menu-layer")
         .absolute(0.0, 0.0)

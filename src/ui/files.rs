@@ -9,7 +9,8 @@ use rune::{FileDialogOptions, FileHandle, Tx};
 use zeroize::Zeroizing;
 
 use super::format;
-use super::state::{State, fresh_id, locked};
+use super::session::{fresh_id, locked};
+use super::state::State;
 use crate::core::vault::backup::file_name;
 use crate::core::vault::partial::PartialFile;
 use crate::core::vault::{Error, Vault};

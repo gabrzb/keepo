@@ -7,7 +7,8 @@ use zeroize::Zeroizing;
 
 use super::editor::Editor;
 use super::layout;
-use super::state::{Form, Screen, Session, State};
+use super::session::Session;
+use super::state::{Form, Screen, State};
 use super::unlocking::Unlocking;
 use crate::core::model::{Id, Item, Kind};
 use crate::core::vault::{EXTENSIONS, Error, Vault};

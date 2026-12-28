@@ -7,7 +7,8 @@ use zeroize::Zeroizing;
 
 use super::dialog::Dialog;
 use super::format;
-use super::state::{State, locked};
+use super::session::locked;
+use super::state::State;
 use crate::core::crypto::Key;
 use crate::core::keyfile;
 use crate::core::vault::{Error, Vault};

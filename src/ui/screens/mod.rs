@@ -7,6 +7,7 @@ pub mod generator;
 pub mod home;
 pub mod login;
 pub mod note;
+pub mod opened;
 pub mod preferences;
 pub mod security;
 pub mod trash;
