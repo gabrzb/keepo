@@ -1,2 +1,2 @@
-pub mod core;
+mod core;
 pub mod ui;

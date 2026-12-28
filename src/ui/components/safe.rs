@@ -5,9 +5,9 @@ use rune::{Curve, El, LineCap, Spring, Tx, canvas, col, el, icon, row, text};
 
 use super::field::DOTS;
 use super::pen::{Pen, Point, mix, rect, rounded};
-use super::rules::{PHRASE_HINT, rule_label, rules};
+use super::rules::{PHRASE_HINT, labeled_rules, rule_label};
 use super::{Side, field, switch};
-use crate::core::crypto;
+use crate::core::crypto::MasterRules;
 use crate::ui::state::State;
 use crate::ui::theme;
 use crate::ui::unlocking::Door;
@@ -44,10 +44,6 @@ impl Safe {
         Safe { side, width, height, unit, shift }
     }
 
-    pub fn side(&self) -> f32 {
-        self.side
-    }
-
     fn place(&self, [x, y, width, height]: [f32; 4]) -> [f32; 4] {
         [self.shift[0] + x * self.unit, self.shift[1] + y * self.unit, width * self.unit, height * self.unit]
     }
@@ -82,8 +78,9 @@ impl Safe {
         let (x, y, zoom) = self.camera(door.near);
         let password = &state.form.new.text;
         // A strong phrase needs none of the rules, so it says so where they are not all met.
-        let phrase = crypto::is_strong_phrase(password) && !rules(password).iter().all(|(_, met)| *met);
-        let ready = typed.is_some() || crypto::is_strong_master(password) && *password == state.form.repeat.text;
+        let rules = MasterRules::of(password);
+        let phrase = rules.phrase && !rules.all_met();
+        let ready = typed.is_some() || rules.accepted() && *password == state.form.repeat.text;
         let mut world = el()
             .key("safe")
             .absolute(x, y)
@@ -96,7 +93,7 @@ impl Safe {
         // Behind the door by the time it swings.
         let drawn = if door.retracted < 1.0 { 5 } else { 0 };
         let mut bolts = el().key("rules").role("list").absolute(0.0, 0.0).size(self.width, self.height);
-        for (k, (label, met)) in rules(password).into_iter().enumerate().take(drawn) {
+        for (k, (label, met)) in labeled_rules(&rules).into_iter().enumerate().take(drawn) {
             let label = match (phrase, k) {
                 (false, _) => label,
                 (true, 2) => "Senha forte",

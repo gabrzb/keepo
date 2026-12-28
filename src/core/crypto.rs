@@ -152,37 +152,46 @@ const MASTER_LENGTH: usize = 12;
 /// Powers of ten. The best score starts at 10, which a name and a year with a symbol still reach.
 const MASTER_GUESSES: f64 = 11.0;
 
+/// What a vault password has. Rating it is slow, so keep the answer instead of asking twice.
 pub struct MasterRules {
     pub long: bool,
     pub both_cases: bool,
     pub digit: bool,
     pub symbol: bool,
     pub hard_to_guess: bool,
+    /// Strong enough to need no mix of characters, like a phrase of unrelated words.
+    pub phrase: bool,
 }
 
-pub fn master_rules(password: &str) -> MasterRules {
-    let has = |kind: fn(char) -> bool| password.chars().any(kind);
-    MasterRules {
-        long: password.chars().count() >= MASTER_LENGTH,
-        both_cases: has(char::is_lowercase) && has(char::is_uppercase),
-        digit: has(char::is_numeric),
-        symbol: has(|c| !c.is_alphanumeric()),
-        hard_to_guess: rate(password).guesses_log10() >= MASTER_GUESSES,
+impl MasterRules {
+    pub fn of(password: &str) -> Self {
+        let has = |kind: fn(char) -> bool| password.chars().any(kind);
+        let hard_to_guess = rate(password).guesses_log10() >= MASTER_GUESSES;
+        // zxcvbn takes each space or hyphen for a random character, even in a famous phrase.
+        let mut joined = Zeroizing::new(String::with_capacity(password.len()));
+        joined.extend(password.chars().filter(|c| c.is_alphanumeric()));
+        MasterRules {
+            long: password.chars().count() >= MASTER_LENGTH,
+            both_cases: has(char::is_lowercase) && has(char::is_uppercase),
+            digit: has(char::is_numeric),
+            symbol: has(|c| !c.is_alphanumeric()),
+            hard_to_guess,
+            phrase: hard_to_guess && rate(&joined).score() >= Score::Four,
+        }
+    }
+
+    pub fn all_met(&self) -> bool {
+        self.long && self.both_cases && self.digit && self.symbol && self.hard_to_guess
+    }
+
+    pub fn accepted(&self) -> bool {
+        self.all_met() || self.phrase
     }
 }
 
 /// Whoever copies the vault can try passwords without limit, so its own password needs more.
 pub fn is_strong_master(password: &str) -> bool {
-    let MasterRules { long, both_cases, digit, symbol, hard_to_guess } = master_rules(password);
-    long && both_cases && digit && symbol && hard_to_guess || is_strong_phrase(password)
-}
-
-/// Strong enough to need no mix of characters, like a phrase of unrelated words.
-pub fn is_strong_phrase(password: &str) -> bool {
-    // zxcvbn takes each space or hyphen for a random character, even in a famous phrase.
-    let mut joined = Zeroizing::new(String::with_capacity(password.len()));
-    joined.extend(password.chars().filter(|c| c.is_alphanumeric()));
-    rate(password).guesses_log10() >= MASTER_GUESSES && rate(&joined).score() >= Score::Four
+    MasterRules::of(password).accepted()
 }
 
 pub fn is_common(password: &str) -> bool {
@@ -321,7 +330,7 @@ mod tests {
     #[test]
     fn a_vault_password_meets_every_rule_or_is_a_strong_phrase() {
         let met = |password| {
-            let rules = master_rules(password);
+            let rules = MasterRules::of(password);
             [rules.long, rules.both_cases, rules.digit, rules.symbol, rules.hard_to_guess]
         };
         assert_eq!(met(""), [false; 5]);

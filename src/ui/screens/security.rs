@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use rune::{El, ScrollSpec, Tx, col, el, icon, row, text};
 
 use super::{backdrop, bar, empty, entries, phone_search, plain_area};
+use crate::core::health::Problem;
 use crate::core::model::{Content, Entry, Id, Item, Kind};
 use crate::ui::components::{Side, Tone, bracket, button, info_button, key_on_ring, search_field};
 use crate::ui::state::{Session, State};
@@ -111,6 +112,7 @@ fn warnings(state: &State, session: &Session, groups: &[Vec<Warned>]) -> El {
     let beside = width >= REASONS_BESIDE;
     let buttons = width - layout::margin() - FIX_WIDTH - 8.0 - IGNORE_WIDTH;
     let room = buttons - 20.0 - if beside { REASON_WIDTH } else { 0.0 };
+    let owners = owners(session);
     let mut all = col().key("warnings").w_full().pt(20.0).pb(24.0);
     for (k, group) in groups.iter().enumerate() {
         if k > 0 {
@@ -118,7 +120,7 @@ fn warnings(state: &State, session: &Session, groups: &[Vec<Warned>]) -> El {
         }
         let shared = group.len() > 1;
         let pins = group.iter().map(|(id, entry)| {
-            let reason = reason(session, *id, entry);
+            let reason = reason(session, &owners, *id, entry);
             let under = if beside { format::detail(entry) } else { reason.clone() };
             pin(entry, &under).label(format!("{}, {reason}", entry.name)).role("group")
         });
@@ -140,7 +142,7 @@ fn warnings(state: &State, session: &Session, groups: &[Vec<Warned>]) -> El {
                 .h(TALL)
                 .center_y()
                 .children(beside.then(|| {
-                    let reason = text(reason(session, *id, entry)).font(BODY).color(theme::text_on_secret());
+                    let reason = text(reason(session, &owners, *id, entry)).font(BODY).color(theme::text_on_secret());
                     el().w(REASON_WIDTH).pr(12.0).child(reason.wrap().max_lines(2)).a11y_hidden()
                 }))
                 .child(fix_button(Tone::PrimaryOnSecret, *id, entry).px(0.0).w(FIX_WIDTH))
@@ -155,10 +157,11 @@ fn warnings(state: &State, session: &Session, groups: &[Vec<Warned>]) -> El {
 
 fn warnings_on_phone(state: &State, session: &Session, groups: &[Vec<Warned>], current: Id) -> El {
     let width = layout::page_width();
+    let owners = owners(session);
     let mut all = col().key("warnings").w_full().pt(8.0).pb(20.0).gap(16.0);
     for group in groups {
         let pins = group.iter().map(|&(id, entry)| {
-            let reason = reason(session, id, entry);
+            let reason = reason(session, &owners, id, entry);
             let mut pin = pin(entry, &reason)
                 .key(format!("warning-{}", format::hex(&id)))
                 .role("button")
@@ -235,22 +238,31 @@ fn ignore_button(tone: Tone, id: Id, entry: &Entry) -> El {
     )
 }
 
-fn reason(session: &Session, id: Id, entry: &Entry) -> String {
+/// Who has each password.
+type Owners<'a> = HashMap<&'a str, Vec<Warned<'a>>>;
+
+fn owners(session: &Session) -> Owners<'_> {
+    let mut owners = Owners::new();
+    for (id, entry) in session.entries() {
+        if let Some(password) = password(entry) {
+            owners.entry(password).or_default().push((*id, entry));
+        }
+    }
+    owners
+}
+
+fn reason(session: &Session, owners: &Owners, id: Id, entry: &Entry) -> String {
     let Some(problem) = session.problems.get(&id) else {
         return String::new();
     };
-    if *problem != crate::core::health::Problem::Repeated {
+    if *problem != Problem::Repeated {
         return format::problem(*problem);
     }
-    let twins: Vec<&str> = session
-        .entries()
-        .filter(|(other, twin)| **other != id && password(twin) == password(entry))
-        .map(|(_, twin)| twin.name.as_str())
-        .collect();
-    match twins.as_slice() {
-        [one] => format!("Repetida em {one}"),
-        [one, rest @ ..] => format!("Repetida em {one} e mais {}", rest.len()),
-        [] => "Repetida".into(),
+    let same = password(entry).and_then(|password| owners.get(password)).map_or(&[][..], Vec::as_slice);
+    match (same.iter().find(|(other, _)| *other != id), same.len().saturating_sub(2)) {
+        (Some((_, twin)), 0) => format!("Repetida em {}", twin.name),
+        (Some((_, twin)), more) => format!("Repetida em {} e mais {more}", twin.name),
+        (None, _) => "Repetida".into(),
     }
 }
 

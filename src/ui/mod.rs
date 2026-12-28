@@ -1,6 +1,6 @@
 mod access;
 mod backups;
-pub mod components;
+mod components;
 #[cfg(any(test, feature = "inspect"))]
 mod demo;
 mod dialog;
