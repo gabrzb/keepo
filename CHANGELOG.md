@@ -8,6 +8,7 @@ All notable changes to Keepo are listed here. The format follows Keep a Changelo
 
 - New vault passwords must take many more guesses: a name with a year and a symbol, like `Joaopedro2015@`, is now refused. Existing vaults open as before.
 - The real length of passwords is hidden by default. Whoever already has saved preferences keeps their choice, in **Preferências** (Preferences).
+- Keepo answers faster in large vaults and while a vault password is typed.
 
 ### Fixed
 
