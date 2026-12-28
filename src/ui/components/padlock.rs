@@ -66,7 +66,7 @@ impl Padlock {
 /// The closed padlock beside the list of vaults.
 pub fn padlock(width: f32, height: f32) -> El {
     let padlock = Padlock::new(width, height);
-    let mut pen = Pen::new();
+    let mut pen = Pen::default();
     padlock.shackle(&mut pen);
     padlock.body(&mut pen);
     canvas(pen.shape).key("padlock").size(width, height).a11y_hidden()

@@ -20,6 +20,7 @@ pub enum Kind {
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[expect(clippy::large_enum_variant, reason = "almost every item is an entry")]
 pub enum Item {
     Folder { name: String, kind: Kind },
     Entry(Entry),

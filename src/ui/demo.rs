@@ -87,7 +87,10 @@ pub fn fill(state: &mut State, dir: &TempDir, items: Vec<(Id, Item)>) {
 }
 
 #[cfg(feature = "inspect")]
-pub static SCENES: &[(&str, fn(&mut State))] = &[
+type Scene = (&'static str, fn(&mut State));
+
+#[cfg(feature = "inspect")]
+pub static SCENES: &[Scene] = &[
     ("create", |s| s.show(Screen::Create)),
     ("create-ready", |s| {
         s.show(Screen::Create);

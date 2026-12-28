@@ -131,7 +131,7 @@ impl VaultLock {
     }
 
     pub fn view(&self, size: [f32; 2], pins: &[Pin], slide: f32) -> El {
-        let mut pen = Pen { upright: self.upright, ..Pen::new() };
+        let mut pen = Pen { upright: self.upright, ..Pen::default() };
         let edge = self.edge(pins);
         for k in 0..self.slots.max(pins.len()) {
             let round = if self.upright { 0.0 } else { self.pin / 2.0 };

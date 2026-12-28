@@ -35,7 +35,7 @@ pub struct Safe {
 }
 
 impl Safe {
-    pub fn new() -> Self {
+    pub fn in_window() -> Self {
         let (width, height) = layout::size();
         let side = (width * 0.264).min(380.0);
         let unit = ((width - side) / ROOM[0]).min(height / ROOM[1]);
@@ -109,7 +109,7 @@ impl Safe {
     }
 
     fn pen(&self) -> Pen {
-        Pen { shift: self.shift, scale: [self.unit; 2], ..Pen::new() }
+        Pen { shift: self.shift, scale: [self.unit; 2], ..Pen::default() }
     }
 
     fn drawing(&self, pen: Pen) -> El {
@@ -233,7 +233,7 @@ impl Safe {
     }
 
     fn door_back(&self) -> El {
-        let mut pen = Pen { scale: [self.unit; 2], ..Pen::new() };
+        let mut pen = Pen { scale: [self.unit; 2], ..Pen::default() };
         pen.poly(&rounded(0.0, 0.0, DOOR[2], DOOR[3], [20.0, 20.0]), theme::pin_misaligned());
         pen.poly(&rounded(40.0, 40.0, 540.0, 592.0, [12.0, 12.0]), theme::text_on_pin().alpha(0.06));
         for k in 0..5 {
@@ -344,7 +344,7 @@ impl Safe {
     }
 
     fn wheel(&self) -> Pen {
-        let mut pen = Pen { scale: [self.unit; 2], ..Pen::new() };
+        let mut pen = Pen { scale: [self.unit; 2], ..Pen::default() };
         let ink = theme::pin_secret_division();
         for k in 0..5 {
             let angle = TAU * k as f32 / 5.0;
@@ -356,7 +356,7 @@ impl Safe {
     }
 
     fn screws(&self) -> Pen {
-        let mut pen = Pen { scale: [self.unit; 2], ..Pen::new() };
+        let mut pen = Pen { scale: [self.unit; 2], ..Pen::default() };
         for ([x, y], angle) in
             [([14.0, 14.0], 0.6), ([218.0, 14.0], -0.3), ([14.0, 118.0], -0.9), ([218.0, 118.0], 0.3_f32)]
         {
@@ -376,7 +376,7 @@ mod tests {
     fn the_camera_ends_with_the_page_filling_the_window() {
         for (width, height) in [(1440.0, 900.0), (1100.0, 660.0), (1920.0, 1080.0)] {
             layout::measure(width, height);
-            let safe = Safe::new();
+            let safe = Safe::in_window();
             let (x, y, scale) = safe.page_seen(&Door { near: 1.0, ..Door::default() });
             assert!(x.abs() < 0.01 && y.abs() < 0.01 && (scale - 1.0).abs() < 0.001, "{x} {y} {scale}");
         }

@@ -29,7 +29,7 @@ pub fn corridor([width, height]: [f32; 2], frames: &[Frame], end: Color, lined: 
     let places = places([width, height], frames);
     // Colors are mixed in linear light, where a share of black looks smaller than it is.
     let shade = |tone: Color, by: f32| tone.mix(Color::BLACK, 1.0 - (1.0 - by).powf(2.2));
-    let mut pen = Pen::new();
+    let mut pen = Pen::default();
     for (frame, pair) in frames.iter().zip(places.windows(2)) {
         let ([l, t, r, b], [x, y, right, low]) = (pair[0], pair[1]);
         pen.poly(&rect(l, t, r - l, b - t), frame.tone);

@@ -163,7 +163,7 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
     let back = el().frame_motion(Curve::Instant).scale_motion(Curve::Instant).origin(0.0, 0.0);
     let back = match &door {
         Some((door, _)) => {
-            let (x, y, scale) = Safe::new().page_seen(door);
+            let (x, y, scale) = Safe::in_window().page_seen(door);
             back.absolute(x, y).scale(scale)
         }
         None => back.absolute(0.0, 0.0),

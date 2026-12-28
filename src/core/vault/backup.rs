@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
@@ -101,7 +102,7 @@ impl Archive {
             };
             backups.push(Backup { path, taken, state });
         }
-        backups.sort_by(|a, b| b.taken.cmp(&a.taken));
+        backups.sort_by_key(|backup| Reverse(backup.taken));
         Ok(backups)
     }
 

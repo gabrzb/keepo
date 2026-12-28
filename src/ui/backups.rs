@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
@@ -17,7 +17,7 @@ const RETRY_AFTER: SignedDuration = SignedDuration::from_hours(1);
 
 fn write(
     vault: Arc<Mutex<Vault>>,
-    folder: &PathBuf,
+    folder: &Path,
     prune: Option<Keep>,
     progress: impl Fn(usize, usize),
 ) -> Result<Vec<Backup>, Error> {

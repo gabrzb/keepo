@@ -97,12 +97,12 @@ fn phrase(count: usize) -> Result<Zeroizing<String>, crypto::Error> {
     let words: Vec<&str> = WORDS.lines().collect();
     let bytes = Zeroizing::new(crypto::random_bytes::<{ MAX_WORDS * 2 }>()?);
     let mut phrase = Zeroizing::new(String::with_capacity(count * (LONGEST + 1)));
-    for pair in bytes.chunks_exact(2).take(count) {
+    for pair in bytes.as_chunks().0.iter().take(count) {
         if !phrase.is_empty() {
             phrase.push('-');
         }
         // The list length is a power of two, so the remainder favours no word.
-        phrase.push_str(words[usize::from(u16::from_le_bytes([pair[0], pair[1]])) % words.len()]);
+        phrase.push_str(words[usize::from(u16::from_le_bytes(*pair)) % words.len()]);
     }
     Ok(phrase)
 }

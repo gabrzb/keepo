@@ -22,13 +22,13 @@ pub fn view(state: &State) -> El {
                 s.skip_unlocking(tx);
             })
             .child(film(state, &door, typed)),
-        None => Safe::new().view(state, side(true), &Door::default(), None),
+        None => Safe::in_window().view(state, side(true), &Door::default(), None),
     }
 }
 
 /// The door of the safe opens onto the page of the new vault, which is drawn under this.
 pub fn film(state: &State, door: &Door, typed: usize) -> El {
-    Safe::new().view(state, side(false), door, Some(typed)).inert().a11y_hidden()
+    Safe::in_window().view(state, side(false), door, Some(typed)).inert().a11y_hidden()
 }
 
 fn side(live: bool) -> El {

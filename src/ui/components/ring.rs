@@ -67,7 +67,7 @@ pub fn key_on_ring(side: Side, teeth: usize, height: f32, room: f32) -> El {
     };
     let (middle, radius) = (height / 2.0, height * 0.42);
     let (center, blade) = (height * 0.62, height * 0.956);
-    let mut pen = Pen::new();
+    let mut pen = Pen::default();
     if rows == 1 {
         let (top, low) = (middle - height * 0.2, middle + height * 0.04);
         let mut edge =
@@ -115,7 +115,7 @@ pub fn key_on_ring(side: Side, teeth: usize, height: f32, room: f32) -> El {
 pub fn bracket(count: usize, pitch: f32, tag: f32, width: f32) -> El {
     let height = pitch * count as f32;
     let (first, middle) = (tag / 2.0, (pitch * (count - 1) as f32 + tag) / 2.0);
-    let mut pen = Pen::new();
+    let mut pen = Pen::default();
     let ink = theme::metal();
     if count > 1 {
         let post = width * 0.45;

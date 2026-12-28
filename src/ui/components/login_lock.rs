@@ -78,8 +78,7 @@ impl LoginLock {
 
     pub fn view(&self, pose: &Pose, failed: bool) -> El {
         let [up, down] = self.parting(pose);
-        let mut pen = Pen::new();
-        pen.shift = [0.0, down];
+        let mut pen = Pen { shift: [0.0, down], ..Pen::default() };
         pen.poly(&rect(0.0, self.line, self.width, self.channel - self.line), theme::pin_hole());
         pen.poly(&rect(0.0, self.channel, self.width, self.height - self.channel), theme::surface_identity());
 

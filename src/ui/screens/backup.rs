@@ -315,7 +315,7 @@ fn no_copies(session: &Session, size: [f32; 2]) -> El {
         .collect();
     let (margin, over) = if compact { (12.0, 14.0) } else { (24.0, 46.0) };
     let inside = [width - margin - over, front - if compact { 24.0 } else { 36.0 }];
-    let mut pen = Pen::new();
+    let mut pen = Pen::default();
     pen.dashed(&rounded(1.0, 1.0, inside[0] - 2.0, inside[1] - 2.0, [14.0; 2]), 2.0, 10.0, theme::text_on_safe());
     let ink = theme::text_on_safe();
     let words = col()
