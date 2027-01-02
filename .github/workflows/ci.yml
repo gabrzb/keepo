@@ -17,6 +17,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
+  # Smaller caches, which restore faster.
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
   lint:
@@ -30,6 +32,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy,rustfmt
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The cache of a branch serves nobody else, and pushes those of main out of the 10 GB.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets
       - run: cargo clippy --locked --features inspect
@@ -40,9 +45,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install stable --profile minimal
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo install --locked cargo-audit --version 0.23.0
+      # Only the program: rust-cache would also keep every dependency of Keepo.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: cargo-audit-0.23.0-${{ runner.os }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-audit --version 0.23.0
       - run: cargo audit
 
   desktop:
@@ -60,6 +70,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --locked
       - run: cargo build --release --locked
 
@@ -72,32 +84,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo check --locked --target aarch64-apple-ios
       - run: cargo build --locked --target aarch64-apple-ios-sim
 
+  # Both targets in one job: apart, they took the same cache key, and only one was ever kept.
+  # No 32-bit ARM: the pinned Rune fails a size assertion in rune-staging there.
   android:
-    name: Android (${{ matrix.target }})
+    name: Android
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        # No 32-bit ARM: the pinned Rune fails a size assertion in rune-staging there.
-        target: [aarch64-linux-android, x86_64-linux-android]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - run: rustup toolchain install stable --profile minimal --target aarch64-linux-android,x86_64-linux-android
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Point the C compiler at the NDK
-        env:
-          TARGET: ${{ matrix.target }}
         run: |
           bin="${ANDROID_NDK_LATEST_HOME:?}/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          cc=$(find "$bin" -name "$TARGET*-clang" | sort -V | tail -n 1)
-          test -x "$cc"
-          echo "CC_${TARGET//-/_}=$cc" >> "$GITHUB_ENV"
-          echo "AR_${TARGET//-/_}=$bin/llvm-ar" >> "$GITHUB_ENV"
-      - run: cargo check --locked --workspace --target ${{ matrix.target }}
+          for target in aarch64-linux-android x86_64-linux-android; do
+            cc=$(find "$bin" -name "$target*-clang" | sort -V | tail -n 1)
+            test -x "$cc"
+            echo "CC_${target//-/_}=$cc" >> "$GITHUB_ENV"
+            echo "AR_${target//-/_}=$bin/llvm-ar" >> "$GITHUB_ENV"
+          done
+      - run: cargo check --locked --workspace --target aarch64-linux-android --target x86_64-linux-android
 
   offline:
     name: No network crates
