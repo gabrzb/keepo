@@ -144,13 +144,17 @@ impl Settings {
         Some(settings_in(&base))
     }
 
-    /// An unreadable file is set aside instead of being overwritten by the defaults.
-    pub fn load(path: &Path) -> Self {
-        let Ok(bytes) = fs::read(path) else { return Settings::default() };
-        serde_json::from_slice(&bytes).unwrap_or_else(|_| {
-            let _ = fs::rename(path, path.with_extension("json.bad"));
-            Settings::default()
-        })
+    /// A broken file is set aside. After an error the file is still there, and must not be saved over.
+    pub fn load(path: &Path) -> io::Result<Self> {
+        let bytes = match fs::read(path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Settings::default()),
+            read => read?,
+        };
+        if let Ok(settings) = serde_json::from_slice(&bytes) {
+            return Ok(settings);
+        }
+        fs::rename(path, path.with_extension("json.bad"))?;
+        Ok(Settings::default())
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
@@ -185,15 +189,15 @@ mod tests {
     fn automatic_backup_starts_off_and_choices_survive_a_reload() {
         let dir = TempDir::new();
         let path = dir.0.join("config/settings.json");
-        let mut settings = Settings::load(&path);
+        let mut settings = Settings::load(&path).unwrap();
         assert!(!settings.remember(&dir.vault()).automatic_backup);
         settings.save(&path).unwrap();
-        assert!(!Settings::load(&path).vaults[0].automatic_backup);
+        assert!(!Settings::load(&path).unwrap().vaults[0].automatic_backup);
 
         settings.remember(&dir.vault()).automatic_backup = true;
         settings.remember(Path::new("/other.keepo"));
         settings.save(&path).unwrap();
-        let settings = Settings::load(&path);
+        let settings = Settings::load(&path).unwrap();
         assert_eq!(settings.vaults[0].path, Path::new("/other.keepo"));
         assert!(settings.known(&dir.vault()).unwrap().automatic_backup);
     }
@@ -203,14 +207,22 @@ mod tests {
         let dir = TempDir::new();
         let path = dir.0.join("settings.json");
         fs::write(&path, r#"{"vaults":[{"path":"/a.keepo"}],"future":1}"#).unwrap();
-        let settings = Settings::load(&path);
+        let settings = Settings::load(&path).unwrap();
         assert_eq!(settings.lock_after_minutes, Some(5));
         assert!(!settings.vaults[0].automatic_backup);
         assert_eq!(settings.vaults[0].backup_hour, 9);
 
         fs::write(&path, "{").unwrap();
-        assert_eq!(Settings::load(&path), Settings::default());
+        assert_eq!(Settings::load(&path).unwrap(), Settings::default());
         assert_eq!(fs::read(dir.0.join("settings.json.bad")).unwrap(), b"{");
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_not_taken_for_a_missing_one() {
+        let dir = TempDir::new();
+        // A folder in its place fails to read for every user, even root.
+        assert!(Settings::load(&dir.0).is_err());
+        assert_eq!(Settings::load(&dir.0.join("missing.json")).unwrap(), Settings::default());
     }
 
     #[test]
