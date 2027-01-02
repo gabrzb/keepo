@@ -19,6 +19,25 @@ pub enum Kind {
     Wifi,
 }
 
+// Matches on purpose: a new kind does not compile until each question has its answer.
+impl Kind {
+    /// The text of a note is its secret.
+    pub fn has_password(self) -> bool {
+        match self {
+            Kind::Password | Kind::Wifi => true,
+            Kind::Note => false,
+        }
+    }
+
+    /// Logins have a user, a site and one-time codes.
+    pub fn is_login(self) -> bool {
+        match self {
+            Kind::Password => true,
+            Kind::Note | Kind::Wifi => false,
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[expect(clippy::large_enum_variant, reason = "almost every item is an entry")]
 pub enum Item {

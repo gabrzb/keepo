@@ -1,6 +1,6 @@
 use super::layout;
 use super::state::{Page, Screen, State};
-use crate::core::model::{Kind, TRASH_DAYS};
+use crate::core::model::TRASH_DAYS;
 
 /// What is worth knowing about the page the user is on, and does not show by itself.
 pub fn about(state: &State) -> Option<(&'static str, String)> {
@@ -10,7 +10,7 @@ pub fn about(state: &State) -> Option<(&'static str, String)> {
     if state.editor.active {
         let text =
             "Guardar a chave 2FA junta a senha e o segundo fator no mesmo cofre: quem abrir o cofre terá os dois.";
-        return (state.editor.kind == Kind::Password).then(|| ("Chave 2FA", text.into()));
+        return state.editor.kind.is_login().then(|| ("Chave 2FA", text.into()));
     }
     let days = format!("Um registro excluído fica aqui por {TRASH_DAYS} dias e depois some de vez.");
     Some(match page {

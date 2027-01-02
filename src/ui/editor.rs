@@ -47,7 +47,10 @@ impl Default for Editor {
 }
 
 fn first_detail(kind: Kind) -> &'static str {
-    if kind == Kind::Wifi { USUAL_SECURITY } else { "" }
+    match kind {
+        Kind::Wifi => USUAL_SECURITY,
+        Kind::Password | Kind::Note => "",
+    }
 }
 
 fn filled(text: &str) -> TextEdit {
@@ -170,7 +173,7 @@ impl State {
         };
         self.editor = Editor::of(id, entry);
         self.notice = None;
-        tx.focus_when_shown(if entry.content.kind() == Kind::Note { "notes" } else { "secret" }, false);
+        tx.focus_when_shown(if entry.content.kind().has_password() { "secret" } else { "notes" }, false);
     }
 
     pub fn fill_generated(&mut self) {
@@ -188,7 +191,7 @@ impl State {
             return;
         }
         let totp = self.editor.totp.text.trim();
-        if self.editor.kind == Kind::Password && !totp.is_empty() && Totp::parse(totp).is_none() {
+        if self.editor.kind.is_login() && !totp.is_empty() && Totp::parse(totp).is_none() {
             self.fail("Chave 2FA inválida. Copie do site a chave em texto ou o link que começa com otpauth://");
             tx.focus("totp", true);
             return;

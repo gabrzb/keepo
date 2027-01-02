@@ -10,7 +10,7 @@ use super::layout;
 use super::session::Session;
 use super::state::{Form, Screen, State};
 use super::unlocking::Unlocking;
-use crate::core::model::{Id, Item, Kind};
+use crate::core::model::{Id, Item};
 use crate::core::vault::{EXTENSIONS, Error, Vault};
 use crate::core::{crypto, keyfile};
 
@@ -324,9 +324,9 @@ impl State {
         let (Some(session), Some(seconds)) = (&mut self.session, self.settings.hide_shown_after_seconds) else {
             return false;
         };
-        let note =
-            session.open.and_then(|id| session.entry(&id)).is_none_or(|entry| entry.content.kind() == Kind::Note);
-        if !session.shown || note {
+        let password =
+            session.open.and_then(|id| session.entry(&id)).is_some_and(|entry| entry.content.kind().has_password());
+        if !session.shown || !password {
             return false;
         }
         let due = session.shown_at + SignedDuration::from_secs(seconds as i64);
