@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -50,6 +51,8 @@ pub struct State {
     pub menu: bool,
     /// The preferences show the tab of the security settings.
     pub security_settings: bool,
+    /// Known vaults whose file was not there when the list of vaults last appeared.
+    pub missing: HashSet<PathBuf>,
     /// A file window is open.
     pub picking: bool,
     pub search: TextEdit,
@@ -117,6 +120,7 @@ impl Default for State {
             dialog: None,
             menu: false,
             security_settings: false,
+            missing: HashSet::new(),
             picking: false,
             search: line(),
             notice: None,
@@ -220,6 +224,18 @@ impl State {
             session.selected = None;
             session.stretched = None;
         }
+        if screen == Screen::Vaults {
+            self.look_for_vaults();
+        }
+    }
+
+    /// Off the UI thread: a network folder out of reach takes long to answer.
+    pub fn look_for_vaults(&mut self) {
+        let paths: Vec<PathBuf> = self.settings.vaults.iter().map(|vault| vault.path.clone()).collect();
+        self.run(
+            move || paths.into_iter().filter(|path| !path.exists()).collect(),
+            |state, missing, _| state.missing = missing,
+        );
     }
 
     pub fn refresh_login(&mut self) {

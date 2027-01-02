@@ -91,6 +91,7 @@ fn spec() -> AppSpec<State> {
         setup: Some(|state, waker| {
             state.jobs.waker = Some(waker);
             state.read_start();
+            state.look_for_vaults();
         }),
         poll: Some(|state, clock, tx| {
             if state.app_folder.is_some() {
