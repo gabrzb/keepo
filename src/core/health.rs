@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::crypto;
-use super::model::{Content, Entry, Id, Item};
+use super::model::{Entry, Id, Item};
 
 const SHORT: usize = 8;
 const OLD: i64 = 365 * 24 * 60 * 60;
@@ -82,10 +82,10 @@ pub fn problems(items: &[(Id, Item)], strength: &Strength, now: Option<i64>) -> 
 
 pub fn password(item: &Item) -> Option<(&Entry, &str)> {
     match item {
-        Item::Entry(entry) if entry.deleted.is_none() => match &entry.content {
-            Content::Password { password, .. } if !password.is_empty() => Some((entry, password)),
-            _ => None,
-        },
+        Item::Entry(entry) if entry.deleted.is_none() => {
+            let password = entry.content.login_password()?;
+            (!password.is_empty()).then_some((entry, password))
+        }
         _ => None,
     }
 }

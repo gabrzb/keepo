@@ -50,6 +50,20 @@ pub struct OldPassword {
 }
 
 impl Entry {
+    pub fn new(name: impl Into<String>, content: Content, now: i64) -> Self {
+        Entry {
+            name: name.into(),
+            folder: None,
+            created: now,
+            updated: now,
+            content,
+            ignored: false,
+            history: Vec::new(),
+            deleted: None,
+            password_set: None,
+        }
+    }
+
     pub fn password_since(&self) -> i64 {
         self.password_set.unwrap_or(self.updated)
     }
@@ -112,6 +126,14 @@ impl Content {
         }
     }
 
+    /// The password of a login, the only one that is rated.
+    pub fn login_password(&self) -> Option<&str> {
+        match self {
+            Content::Password { password, .. } => Some(password),
+            Content::Note { .. } | Content::Wifi { .. } => None,
+        }
+    }
+
     pub fn kind(&self) -> Kind {
         match self {
             Content::Password { .. } => Kind::Password,
@@ -157,17 +179,8 @@ mod tests {
     use super::*;
 
     fn note(text: &str) -> Item {
-        Item::Entry(Entry {
-            name: "Nota".into(),
-            folder: Some([9; 16]),
-            created: 1,
-            updated: 2,
-            content: Content::Note { text: Zeroizing::new(text.into()) },
-            ignored: false,
-            history: Vec::new(),
-            deleted: None,
-            password_set: None,
-        })
+        let content = Content::Note { text: Zeroizing::new(text.into()) };
+        Item::Entry(Entry { folder: Some([9; 16]), ..Entry::new("Nota", content, 1) })
     }
 
     #[test]

@@ -5,7 +5,7 @@ use rune::{El, GrowthSpec, ScrollSpec, Tx, col, el, icon, row, text};
 
 use super::{backdrop, bar, empty, entries, phone_search, plain_area};
 use crate::core::health::Problem;
-use crate::core::model::{Content, Entry, Id, Item, Kind};
+use crate::core::model::{Entry, Id, Item, Kind};
 use crate::ui::components::{Side, Tone, bracket, button, info_button, key_on_ring, search_field};
 use crate::ui::session::Session;
 use crate::ui::state::State;
@@ -73,7 +73,7 @@ fn groups(session: &Session, found: &[Warned]) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     let mut known: HashMap<&str, usize> = HashMap::new();
     for (id, entry) in found {
-        let group = *known.entry(password(entry).unwrap_or_default()).or_insert(groups.len());
+        let group = *known.entry(entry.content.login_password().unwrap_or_default()).or_insert(groups.len());
         if group == groups.len() {
             groups.push(Vec::new());
         }
@@ -113,7 +113,7 @@ fn list(groups: Vec<Group>, height: f32, row: impl Fn(&State, &[Warning], bool) 
 fn hung(state: &State, group: &[Warning], pins: Vec<El>, look: Hung) -> El {
     let Hung { side, start, end, tall, pitch, reach, key, room } = look;
     let height = pitch * (group.len() - 1) as f32 + tall;
-    let teeth = state.teeth(password(group[0].entry).unwrap_or_default());
+    let teeth = state.teeth(group[0].entry.content.login_password().unwrap_or_default());
     let middle = (height - key) / 2.0;
     let left = end + reach - key * 0.2;
     let mut all = el().w_full().h(height).child(bracket(group.len(), pitch, tall, reach).absolute(end, 0.0));
@@ -272,7 +272,7 @@ type Owners<'a> = HashMap<&'a str, Vec<Warned<'a>>>;
 fn owners(session: &Session) -> Owners<'_> {
     let mut owners = Owners::new();
     for (id, entry) in session.entries() {
-        if let Some(password) = password(entry) {
+        if let Some(password) = entry.content.login_password() {
             owners.entry(password).or_default().push((*id, entry));
         }
     }
@@ -286,17 +286,10 @@ fn reason(session: &Session, owners: &Owners, id: Id, entry: &Entry) -> String {
     if *problem != Problem::Repeated {
         return format::problem(*problem);
     }
-    let same = password(entry).and_then(|password| owners.get(password)).map_or(&[][..], Vec::as_slice);
+    let same = entry.content.login_password().and_then(|password| owners.get(password)).map_or(&[][..], Vec::as_slice);
     match (same.iter().find(|(other, _)| *other != id), same.len().saturating_sub(2)) {
         (Some((_, twin)), 0) => format!("Repetida em {}", twin.name),
         (Some((_, twin)), more) => format!("Repetida em {} e mais {more}", twin.name),
         (None, _) => "Repetida".into(),
-    }
-}
-
-fn password(entry: &Entry) -> Option<&str> {
-    match &entry.content {
-        Content::Password { password, .. } => Some(password),
-        _ => None,
     }
 }
