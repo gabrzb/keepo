@@ -68,6 +68,10 @@ copyright = "Keepo contributors"
 [lints.rust]
 unsafe_code = "forbid"
 
+# The tests draw whole screens, and run 6 times faster with this.
+[profile.dev.package."*"]
+opt-level = 1
+
 # Unoptimized Argon2id takes seconds per test.
 [profile.dev.package.argon2]
 opt-level = 3
