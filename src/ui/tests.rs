@@ -467,6 +467,62 @@ fn a_large_vault_only_builds_the_visible_rows() {
 }
 
 #[test]
+fn many_warnings_and_a_full_trash_only_build_the_visible_rows() {
+    let items = (0..1000_u32).map(|n| {
+        let mut id = [0; 16];
+        id[..4].copy_from_slice(&n.to_le_bytes());
+        (id, crate::core::testing::login(&format!("Site {n}"), &format!("abc{n}")))
+    });
+    let mut app = App::open(items.collect());
+    assert_eq!(app.state().session.as_ref().unwrap().problems.len(), 1000);
+    app.click("page-Segurança");
+    assert!(app.rt.elements().len() < 1000, "{}", app.rt.elements().len());
+
+    app.rt.update(|s, _| {
+        let deleted = s.session.as_ref().unwrap().items.iter().map(|(id, item)| {
+            let Item::Entry(entry) = item else { unreachable!() };
+            (
+                *id,
+                Item::Entry(crate::core::model::Entry { deleted: Some(Timestamp::now().as_second()), ..entry.clone() }),
+            )
+        });
+        let deleted = deleted.collect();
+        assert!(s.apply(deleted, &[]));
+    });
+    app.click("page-Lixeira");
+    assert!(app.rt.find("empty-trash").is_some());
+    assert!(app.rt.elements().len() < 1000, "{}", app.rt.elements().len());
+}
+
+#[test]
+fn a_moved_entry_keeps_its_strength_and_a_new_password_is_rated() {
+    let mut app = App::open(demo::items());
+    app.rt.update(|s, _| {
+        s.move_entries(&[[3; 16], [7; 16]].into(), Some([200; 16]));
+        let warned = |s: &State, n: u8| s.session.as_ref().unwrap().problems.contains_key(&[n; 16]);
+        assert!(!warned(s, 3) && warned(s, 7));
+        let mut weak = s.session.as_ref().unwrap().entry(&[3; 16]).unwrap().clone();
+        if let Content::Password { password, .. } = &mut weak.content {
+            *password = Zeroizing::new("marina2024".into());
+        }
+        s.apply(vec![([3; 16], Item::Entry(weak))], &[]);
+        assert!(warned(s, 3));
+    });
+}
+
+#[test]
+fn the_list_of_vaults_tells_which_files_are_gone() {
+    let mut app = App::new();
+    app.rt.update(|s, _| {
+        s.settings.remember(std::path::Path::new("/nowhere/Casa.keepo"));
+        s.show(Screen::Vaults);
+    });
+    app.settle();
+    let label = |app: &App| app.rt.elements().into_iter().find(|e| e.key.as_deref() == Some("vault-0")).unwrap().label;
+    assert!(format!("{:?}", label(&app)).contains("Arquivo não encontrado"));
+}
+
+#[test]
 fn a_new_vault_needs_a_strong_password_typed_twice() {
     let mut app = App::new();
     app.click("create");

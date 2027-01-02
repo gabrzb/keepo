@@ -1,6 +1,7 @@
 use std::collections::HashMap;
+use std::rc::Rc;
 
-use rune::{El, ScrollSpec, Tx, col, el, icon, row, text};
+use rune::{El, GrowthSpec, ScrollSpec, Tx, col, el, icon, row, text};
 
 use super::{backdrop, bar, empty, entries, phone_search, plain_area};
 use crate::core::health::Problem;
@@ -39,7 +40,7 @@ pub fn view(state: &State, session: &Session) -> El {
         col()
             .grow(1.0)
             .min_h(0.0)
-            .child(list.child(warnings_on_phone(state, session, &by_password(&found), current.0)))
+            .child(list.pt(8.0).pb(20.0).child(warnings_on_phone(groups(session, &found), current.0)))
             .child(
                 row()
                     .key("warning-actions")
@@ -54,7 +55,7 @@ pub fn view(state: &State, session: &Session) -> El {
             )
     } else {
         let list = col().key("list").w_full().h_full().scroll(ScrollSpec::default());
-        backdrop(list.child(warnings(state, session, &by_password(&found))))
+        backdrop(list.pt(20.0).pb(24.0).child(warnings(groups(session, &found))))
     };
     col()
         .h_full()
@@ -64,25 +65,55 @@ pub fn view(state: &State, session: &Session) -> El {
 
 type Warned<'a> = (Id, &'a Entry);
 
-/// Entries with the same password hang from the same key.
-fn by_password<'a>(found: &[Warned<'a>]) -> Vec<Vec<Warned<'a>>> {
-    let mut groups: Vec<Vec<Warned>> = Vec::new();
+/// Entries with the same password, which hang from the same key, and the reason of each warning.
+type Group = Vec<(Id, String)>;
+
+fn groups(session: &Session, found: &[Warned]) -> Vec<Group> {
+    let owners = owners(session);
+    let mut groups: Vec<Group> = Vec::new();
     let mut known: HashMap<&str, usize> = HashMap::new();
     for (id, entry) in found {
         let group = *known.entry(password(entry).unwrap_or_default()).or_insert(groups.len());
         if group == groups.len() {
             groups.push(Vec::new());
         }
-        groups[group].push((*id, entry));
+        groups[group].push((*id, reason(session, &owners, *id, entry)));
     }
     groups
 }
 
+/// An entry of a group that is in sight.
+struct Warning<'a> {
+    id: Id,
+    entry: &'a Entry,
+    reason: &'a str,
+}
+
+/// Builds only the groups in sight. `row` also takes whether the group is the last one.
+fn list(groups: Vec<Group>, height: f32, row: impl Fn(&State, &[Warning], bool) -> El + 'static) -> El {
+    let groups = Rc::new(groups);
+    let keys = groups.clone();
+    col().key("warnings").w_full().growth(GrowthSpec::default()).virtual_rows(
+        groups.len(),
+        height,
+        move |_: &State, i| format!("group-{}", format::hex(&keys[i][0].0)).into(),
+        move |state: &State, i| {
+            let Some(session) = &state.session else {
+                return el();
+            };
+            let group = groups[i].iter();
+            let group: Vec<Warning> =
+                group.filter_map(|(id, reason)| Some(Warning { id: *id, entry: session.entry(id)?, reason })).collect();
+            if group.is_empty() { el() } else { row(state, &group, i + 1 == groups.len()) }
+        },
+    )
+}
+
 /// The pins of a group at the left, tied to its key.
-fn hung(state: &State, group: &[Warned], pins: Vec<El>, look: Hung) -> El {
+fn hung(state: &State, group: &[Warning], pins: Vec<El>, look: Hung) -> El {
     let Hung { side, start, end, tall, pitch, reach, key, room } = look;
     let height = pitch * (group.len() - 1) as f32 + tall;
-    let teeth = state.teeth(password(group[0].1).unwrap_or_default());
+    let teeth = state.teeth(password(group[0].entry).unwrap_or_default());
     let middle = (height - key) / 2.0;
     let left = end + reach - key * 0.2;
     let mut all = el().w_full().h(height).child(bracket(group.len(), pitch, tall, reach).absolute(end, 0.0));
@@ -106,23 +137,17 @@ struct Hung {
     room: f32,
 }
 
-fn warnings(state: &State, session: &Session, groups: &[Vec<Warned>]) -> El {
+fn warnings(groups: Vec<Group>) -> El {
     const TALL: f32 = 56.0;
     const PITCH: f32 = 68.0;
-    let width = layout::page_width();
-    let beside = width >= REASONS_BESIDE;
-    let buttons = width - layout::margin() - FIX_WIDTH - 8.0 - IGNORE_WIDTH;
-    let room = buttons - 20.0 - if beside { REASON_WIDTH } else { 0.0 };
-    let owners = owners(session);
-    let mut all = col().key("warnings").w_full().pt(20.0).pb(24.0);
-    for (k, group) in groups.iter().enumerate() {
-        if k > 0 {
-            all = all.child(el().h(if groups[k - 1].len() > 1 { 44.0 } else { 24.0 }));
-        }
+    list(groups, TALL + 24.0, |state, group, last| {
+        let width = layout::page_width();
+        let beside = width >= REASONS_BESIDE;
+        let buttons = width - layout::margin() - FIX_WIDTH - 8.0 - IGNORE_WIDTH;
+        let room = buttons - 20.0 - if beside { REASON_WIDTH } else { 0.0 };
         let shared = group.len() > 1;
-        let pins = group.iter().map(|(id, entry)| {
-            let reason = reason(session, &owners, *id, entry);
-            let under = if beside { format::detail(entry) } else { reason.clone() };
+        let pins = group.iter().map(|Warning { entry, reason, .. }| {
+            let under = if beside { format::detail(entry) } else { reason.to_string() };
             pin(entry, &under).label(format!("{}, {reason}", entry.name)).role("group")
         });
         let look = Hung {
@@ -136,34 +161,37 @@ fn warnings(state: &State, session: &Session, groups: &[Vec<Warned>]) -> El {
             room,
         };
         let mut area = hung(state, group, pins.collect(), look);
-        for (row_index, (id, entry)) in group.iter().enumerate() {
+        for (row_index, &Warning { id, entry, reason }) in group.iter().enumerate() {
             let line = row()
-                .key(format!("warning-{}", format::hex(id)))
+                .key(format!("warning-{}", format::hex(&id)))
                 .absolute(if beside { buttons - REASON_WIDTH } else { buttons }, PITCH * row_index as f32)
                 .h(TALL)
                 .center_y()
                 .children(beside.then(|| {
-                    let reason = text(reason(session, &owners, *id, entry)).font(BODY).color(theme::text_on_secret());
+                    let reason = text(reason.to_string()).font(BODY).color(theme::text_on_secret());
                     el().w(REASON_WIDTH).pr(12.0).child(reason.wrap().max_lines(2)).a11y_hidden()
                 }))
-                .child(fix_button(Tone::PrimaryOnSecret, *id, entry).px(0.0).w(FIX_WIDTH))
+                .child(fix_button(Tone::PrimaryOnSecret, id, entry).px(0.0).w(FIX_WIDTH))
                 .child(el().w(8.0))
-                .child(ignore_button(Tone::QuietOnSecret, *id, entry).px(0.0).w(IGNORE_WIDTH));
+                .child(ignore_button(Tone::QuietOnSecret, id, entry).px(0.0).w(IGNORE_WIDTH));
             area = area.child(line);
         }
-        all = all.child(area);
-    }
-    all
+        let gap = match (last, shared) {
+            (true, _) => 0.0,
+            (false, true) => 44.0,
+            (false, false) => 24.0,
+        };
+        col().w_full().pb(gap).child(area)
+    })
 }
 
-fn warnings_on_phone(state: &State, session: &Session, groups: &[Vec<Warned>], current: Id) -> El {
-    let width = layout::page_width();
-    let owners = owners(session);
-    let mut all = col().key("warnings").w_full().pt(8.0).pb(20.0).gap(16.0);
-    for group in groups {
-        let pins = group.iter().map(|&(id, entry)| {
-            let reason = reason(session, &owners, id, entry);
-            let mut pin = pin(entry, &reason)
+fn warnings_on_phone(groups: Vec<Group>, current: Id) -> El {
+    const TALL: f32 = 54.0;
+    const GAP: f32 = 16.0;
+    list(groups, TALL + GAP, move |state, group, last| {
+        let width = layout::page_width();
+        let pins = group.iter().map(|&Warning { id, entry, reason }| {
+            let mut pin = pin(entry, reason)
                 .key(format!("warning-{}", format::hex(&id)))
                 .role("button")
                 .label(format!("{}, {reason}", entry.name))
@@ -180,20 +208,19 @@ fn warnings_on_phone(state: &State, session: &Session, groups: &[Vec<Warned>], c
             }
             pin
         });
-        let shared = group.len() > 1;
         let look = Hung {
             side: Side::Identity,
             start: 16.0,
             end: width - 142.0,
-            tall: 54.0,
+            tall: TALL,
             pitch: 62.0,
             reach: 30.0,
-            key: if shared { 60.0 } else { 50.0 },
+            key: if group.len() > 1 { 60.0 } else { 50.0 },
             room: width - 12.0,
         };
-        all = all.child(hung(state, group, pins.collect(), look));
-    }
-    all
+        let gap = if last { 0.0 } else { GAP };
+        col().w_full().pb(gap).child(hung(state, group, pins.collect(), look))
+    })
 }
 
 fn pin(entry: &Entry, under: &str) -> El {
