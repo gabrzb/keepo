@@ -9,6 +9,7 @@ src/core/            encryption, vault, backups, import and generator, with no i
 src/ui/              state, shortcuts and dialogs
 src/ui/screens/      one file per screen
 src/ui/components/   parts shared by several screens
+src/ui/tests/        interface tests, one file per subject
 ```
 
 ```sh
