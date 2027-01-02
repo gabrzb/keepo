@@ -14,6 +14,7 @@ All notable changes to Keepo are listed here. The format follows Keep a Changelo
 
 - Folders imported from KeePassXC no longer carry the name of its root group, such as `Senhas/` (Passwords), and folders from Bitwarden keep names that start with `Root`.
 - Preferences that could not be read, for example for lack of permission, are no longer replaced by the defaults.
+- On the overview, **Importar CSV** (Import CSV) cannot be pressed again while a file is being read.
 - Changing the vault password while the computer locks no longer clears what was typed on the login screen.
 
 ## [0.2.0] - 2026-12-27
