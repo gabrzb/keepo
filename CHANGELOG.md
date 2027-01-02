@@ -4,6 +4,12 @@ All notable changes to Keepo are listed here. The format follows Keep a Changelo
 
 ## [Unreleased]
 
+### Changed
+
+- **Segurança** (Security) and **Lixeira** (Trash) stay fast with hundreds of entries.
+- Moving and importing many entries no longer freezes the window.
+- The list of vaults no longer waits for network folders that do not answer.
+
 ### Fixed
 
 - Folders imported from KeePassXC no longer carry the name of its root group, such as `Senhas/` (Passwords), and folders from Bitwarden keep names that start with `Root`.
