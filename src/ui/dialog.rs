@@ -13,6 +13,7 @@ use super::format;
 use super::layout;
 use super::session::{fresh_id, locked};
 use super::state::{Page, Screen, State, line};
+use crate::core::health::{self, Strength};
 use crate::core::import::{self, Plan};
 use crate::core::keyfile;
 use crate::core::model::{Entry, Id, Item, Kind};
@@ -31,7 +32,7 @@ pub enum Dialog {
     DeleteFolder(Id, Kind),
     MoveTo(Kind),
     ChangePassword,
-    Import(Plan),
+    Import(Plan, Strength),
     AddKeyFile,
     RemoveKeyFile,
     Restore { backup: PathBuf, needs_key_file: bool },
@@ -145,8 +146,11 @@ impl State {
             Dialog::History(id) => self.clear_history(id),
             Dialog::NewFolder(kind) | Dialog::RenameFolder(_, kind) => self.save_folder(dialog, kind),
             Dialog::DeleteFolder(id, _) => self.delete_folder(id),
-            Dialog::Import(plan) => {
+            Dialog::Import(plan, strength) => {
                 let total = plan.new;
+                if let Some(session) = &mut self.session {
+                    session.already_rated(strength);
+                }
                 if self.apply(plan.save, &[]) {
                     let total = format::count(total, "registro importado", "registros importados");
                     self.tell(format!("{total}. O CSV ainda guarda as senhas abertas: apague o arquivo."));
@@ -395,7 +399,7 @@ impl State {
         let owner = Arc::downgrade(&session.vault);
         self.busy = true;
         self.run(
-            move || -> Result<Plan, String> {
+            move || -> Result<(Plan, Strength), String> {
                 let mut bytes = Zeroizing::new(Vec::new());
                 if file.size().is_some_and(|size| size > LARGEST_CSV) {
                     return Err("Este arquivo é grande demais para uma lista de senhas".into());
@@ -403,7 +407,9 @@ impl State {
                 let file = file.reader().map_err(|e| format!("Não foi possível ler o arquivo: {e}"))?;
                 file.take(LARGEST_CSV).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
                 let parsed = import::parse(&bytes, Timestamp::now().as_second()).map_err(|e| e.to_string())?;
-                import::plan(parsed, &items).map_err(|e| e.to_string())
+                let plan = import::plan(parsed, &items).map_err(|e| e.to_string())?;
+                let strength = health::strength(&plan.save);
+                Ok((plan, strength))
             },
             move |state, result, _| {
                 // The plan only fits the vault it was made for.
@@ -412,7 +418,7 @@ impl State {
                 }
                 state.busy = false;
                 match result {
-                    Ok(plan) => state.ask(Dialog::Import(plan)),
+                    Ok((plan, strength)) => state.ask(Dialog::Import(plan, strength)),
                     Err(e) => state.fail(e),
                 }
             },
