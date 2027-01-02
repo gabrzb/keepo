@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use jiff::Timestamp;
 use rune::{FileDialogOptions, FileHandle, Tx};
@@ -265,22 +266,28 @@ impl State {
         }
         let Some(session) = &self.session else { return };
         let vault = session.vault.clone();
+        let owner = Arc::downgrade(&vault);
         let current = Zeroizing::new(self.form.password.text.clone());
         let new = Zeroizing::new(self.form.new.text.clone());
         self.notice = None;
         self.busy = true;
         self.run(
             move || locked(&vault).change_password(&current, &new),
-            |state, result, _| {
+            move |state, result, _| {
+                const CHANGED: &str = "Senha do cofre trocada. Os backups antigos ainda abrem com a senha anterior.";
+                let Some(session) = state.same_session(&owner) else {
+                    return match result {
+                        Ok(()) => state.tell_after(CHANGED),
+                        Err(e) => state.fail_after(format!("A senha do cofre não foi trocada. {e}")),
+                    };
+                };
+                session.changed |= result.is_ok();
                 state.busy = false;
                 match result {
                     Ok(()) => {
-                        if let Some(session) = &mut state.session {
-                            session.changed = true;
-                        }
                         state.dialog = None;
                         state.form = Default::default();
-                        state.tell("Senha do cofre trocada. Os backups antigos ainda abrem com a senha anterior.");
+                        state.tell(CHANGED);
                     }
                     Err(e) => state.fail(e.to_string()),
                 }
@@ -385,6 +392,7 @@ impl State {
     pub fn read_csv(&mut self, file: FileHandle) {
         let Some(session) = &self.session else { return };
         let items = session.items.clone();
+        let owner = Arc::downgrade(&session.vault);
         self.busy = true;
         self.run(
             move || -> Result<Plan, String> {
@@ -397,11 +405,14 @@ impl State {
                 let parsed = import::parse(&bytes, Timestamp::now().as_second()).map_err(|e| e.to_string())?;
                 import::plan(parsed, &items).map_err(|e| e.to_string())
             },
-            |state, result, _| {
+            move |state, result, _| {
+                // The plan only fits the vault it was made for.
+                if state.same_session(&owner).is_none() {
+                    return;
+                }
                 state.busy = false;
                 match result {
-                    Ok(plan) if state.session.is_some() => state.ask(Dialog::Import(plan)),
-                    Ok(_) => {}
+                    Ok(plan) => state.ask(Dialog::Import(plan)),
                     Err(e) => state.fail(e),
                 }
             },

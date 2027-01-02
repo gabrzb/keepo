@@ -253,12 +253,12 @@ fn backup_only_runs_on_its_own_after_the_user_turns_it_on() {
 
     app.click("automatic");
     assert!(app.state().automatic_backup());
-    let saved = Settings::load(&app.dir.0.join("settings.json"));
+    let saved = Settings::load(&app.dir.0.join("settings.json")).unwrap();
     assert!(saved.vaults[0].automatic_backup);
     app.settle();
     app.click("backup-hour-less");
     app.click("backup-keep-1 mês");
-    let saved = Settings::load(&app.dir.0.join("settings.json"));
+    let saved = Settings::load(&app.dir.0.join("settings.json")).unwrap();
     assert_eq!((saved.vaults[0].backup_hour, saved.vaults[0].backup_keep), (8, Keep::Month));
     app.settle();
     let before = count(&folder);
@@ -382,6 +382,35 @@ fn changes_the_master_password_and_restores_an_old_backup() {
     assert_eq!(app.state().screen, Screen::Login);
     assert!(app.notice().contains("O cofre anterior ficou em"), "{}", app.notice());
     assert!(Vault::open(&path, PASSWORD).is_ok());
+}
+
+#[test]
+fn a_password_changed_after_the_vault_locks_leaves_the_login_alone() {
+    let mut app = App::open(demo::items());
+    app.rt.update(|s, tx| {
+        s.ask(Dialog::ChangePassword);
+        s.form.password = TextEdit::new(PASSWORD).secure();
+        s.form.new = TextEdit::new(OTHER).secure();
+        s.form.repeat = TextEdit::new(OTHER).secure();
+        s.confirm(tx);
+        s.computer_locked(tx);
+        s.form.password = TextEdit::new("já digitada").secure();
+    });
+    app.settle();
+    assert_eq!(app.state().form.password.text, "já digitada");
+    assert!(app.notice().contains("Senha do cofre trocada"), "{}", app.notice());
+}
+
+#[test]
+fn preferences_that_cannot_be_read_are_never_saved_over() {
+    let mut app = App::new();
+    let folder = app.dir.0.clone();
+    app.rt.update(move |s, _| {
+        s.settings_path = None;
+        s.load_settings(folder);
+        assert!(s.settings_path.is_none());
+    });
+    assert!(app.notice().contains("preferências não foram lidas"));
 }
 
 #[test]
@@ -911,7 +940,7 @@ fn skipping_lookalikes_is_kept_and_reaches_the_generator() {
     let mut app = App::open(Vec::new());
     app.click("page-Preferências");
     app.click("new-lookalikes");
-    assert!(Settings::load(&app.dir.0.join("settings.json")).password_skip_lookalikes);
+    assert!(Settings::load(&app.dir.0.join("settings.json")).unwrap().password_skip_lookalikes);
     assert!(app.state().session.as_ref().unwrap().options.skip_lookalikes);
 }
 
@@ -929,7 +958,7 @@ fn a_vault_opens_on_the_chosen_page() {
         app.press(Key::Enter);
         app.settle();
         let made = app.state().session.as_ref().unwrap().generated.chars().count();
-        (app.state().screen, Settings::load(&app.dir.0.join("settings.json")).last_page, made)
+        (app.state().screen, Settings::load(&app.dir.0.join("settings.json")).unwrap().last_page, made)
     };
     assert_eq!(reopen_from(Start::Home, Page::Security), (Screen::Page(Page::Home), Page::Home, 0));
     let passwords = Page::Kind(Kind::Password);
@@ -953,7 +982,7 @@ fn an_old_password_warns_until_it_changes_or_the_warning_is_off() {
     app.click("preferences-tab-Segurança");
     app.click("warn-old");
     assert!(!warned(&app));
-    assert!(!Settings::load(&app.dir.0.join("settings.json")).warn_old_passwords);
+    assert!(!Settings::load(&app.dir.0.join("settings.json")).unwrap().warn_old_passwords);
     app.click("warn-old");
     assert!(warned(&app));
 
@@ -1058,7 +1087,7 @@ fn a_key_file_guards_the_vault_until_it_is_dropped() {
     });
     app.frame();
     assert!(enter(&mut app));
-    assert_eq!(Settings::load(&app.dir.0.join("settings.json")).vaults[0].key_file, Some(moved));
+    assert_eq!(Settings::load(&app.dir.0.join("settings.json")).unwrap().vaults[0].key_file, Some(moved));
 
     fs::remove_file(app.dir.0.join("moved.key")).unwrap();
     assert_eq!(dialog(&mut app, false, OTHER), (true, true, false));

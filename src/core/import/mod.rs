@@ -177,13 +177,14 @@ mod tests {
     fn bitwarden_logins_notes_and_folders() {
         let plan =
             run("folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n\
-            Casa,,login,A,,pin: 1,0,https://a.example,u,p,\n\
-            Casa,,login,B,,,0,https://b.example,u,p,\n\
-            Casa,,note,Alarme,90218,,0,,,,\n\
+            Rootkits/Lab,,login,A,,pin: 1,0,https://a.example,u,p,\n\
+            Rootkits/Lab,,login,B,,,0,https://b.example,u,p,\n\
+            Rootkits/Lab,,note,Alarme,90218,,0,,,,\n\
             ,,card,Cartão,x,,0,,,,\n");
         assert_eq!((plan.new, plan.invalid, plan.extras), (3, 1, 1));
-        let folders = plan.save.iter().filter(|(_, i)| matches!(i, Item::Folder { .. })).count();
-        assert_eq!(folders, 2);
+        let folders =
+            plan.save.iter().filter(|(_, i)| matches!(i, Item::Folder { name, .. } if name == "Rootkits/Lab"));
+        assert_eq!(folders.count(), 2);
         let all = entries(&plan);
         assert!(all[0].folder == all[1].folder && all[0].folder.is_some() && all[2].folder != all[0].folder);
         assert!(matches!(&all[2].content, Content::Note { text } if text.as_str() == "90218"));
@@ -193,10 +194,10 @@ mod tests {
     fn keepassxc_groups_lose_the_root() {
         let plan = run(
             "\"Group\",\"Title\",\"Username\",\"Password\",\"URL\",\"Notes\",\"TOTP\",\"Icon\",\"Last Modified\",\"Created\"\n\
-            \"Root/Trabalho\",\"A\",\"u\",\"p\",\"https://a.example\",\"\",\"\",\"0\",\"2024-01-02T03:04:05Z\",\"2023-01-02T03:04:05Z\"\n\
-            \"Root\",\"B\",\"u\",\"p\",\"\",\"\",\"\",\"0\",\"\",\"\"\n",
+            \"Senhas/Trabalho/Banco\",\"A\",\"u\",\"p\",\"https://a.example\",\"\",\"\",\"0\",\"2024-01-02T03:04:05Z\",\"2023-01-02T03:04:05Z\"\n\
+            \"Senhas\",\"B\",\"u\",\"p\",\"\",\"\",\"\",\"0\",\"\",\"\"\n",
         );
-        assert!(matches!(&plan.save[0].1, Item::Folder { name, .. } if name == "Trabalho"));
+        assert!(matches!(&plan.save[0].1, Item::Folder { name, .. } if name == "Trabalho/Banco"));
         assert_eq!(entries(&plan)[0].updated, 1_704_164_645);
         assert_eq!(entries(&plan)[1].folder, None);
     }

@@ -147,8 +147,19 @@ impl State {
         }
         let settings_path =
             app_folder.as_ref().map(|folder| folder.join("settings.json")).or_else(Settings::default_path);
-        let settings = settings_path.as_deref().map(Settings::load).unwrap_or_default();
-        State { settings, settings_path, app_folder, ..State::default() }
+        let mut state = State { app_folder, ..State::default() };
+        if let Some(path) = settings_path {
+            state.load_settings(path);
+        }
+        state
+    }
+
+    /// Without a path nothing is saved, so preferences that could not be read stay as they are.
+    pub fn load_settings(&mut self, path: PathBuf) {
+        match Settings::load(&path) {
+            Ok(settings) => (self.settings, self.settings_path) = (settings, Some(path)),
+            Err(e) => self.fail(format!("As preferências não foram lidas, e mudanças nelas não serão guardadas. {e}")),
+        }
     }
 
     /// Where a vault is, in words the user can act on: the app folder of Android is out of reach.
