@@ -1,6 +1,6 @@
 use rune::{Align, El, ScrollSpec, Tx, col, el, row, text, text_input};
 
-use crate::ui::components::{LoginLock, Tone, UNDER_PLACE, button, disabled};
+use crate::ui::components::{LoginLock, Tone, UNDER_PLACE, button, eye, unless};
 use crate::ui::state::{Screen, State};
 use crate::ui::theme::{self, BODY, DISPLAY, HEADLINE, TITLE};
 use crate::ui::{format, icons, layout};
@@ -124,26 +124,15 @@ fn open_button(state: &State, lock: &LoginLock, width: f32, down: f32, waiting: 
     } else {
         open.absolute(width - 112.0, lock.axis() - 28.0 + down).size(96.0, 56.0)
     };
-    if state.opening.is_some() {
-        open.inert()
-    } else if state.busy || waiting {
-        disabled(open)
-    } else {
-        open.on_press(|s: &mut State, tx: &mut Tx| s.unlock(tx))
-    }
+    if state.opening.is_some() { open.inert() } else { unless(state.busy || waiting, open, |s, tx| s.unlock(tx)) }
 }
 
 fn foot_view(state: &State, lock: &LoginLock, message: Option<String>, height: f32, down: f32) -> El {
     let compact = layout::compact();
     let shown = state.form.password.is_revealed();
+    let (glyph, verb) = eye(shown);
     let mut buttons = [
-        button(
-            Tone::QuietOnIdentity,
-            "reveal",
-            Some(if shown { &icons::EYE_SLASH } else { &icons::EYE }),
-            if shown { "Esconder senha" } else { "Mostrar senha" },
-        )
-        .on_press(|s: &mut State| {
+        button(Tone::QuietOnIdentity, "reveal", Some(glyph), &format!("{verb} senha")).on_press(|s: &mut State| {
             let on = !s.form.password.is_revealed();
             s.form.reveal(on);
         }),

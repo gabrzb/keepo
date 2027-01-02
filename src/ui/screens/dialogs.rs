@@ -1,7 +1,7 @@
 use rune::{El, ScrollSpec, Tx, col, el, row, text};
 
 use crate::core::model::{Id, Kind, TRASH_DAYS};
-use crate::ui::components::{Side, Tone, button, disabled, field, icon_button, labeled, password_rules};
+use crate::ui::components::{Side, Tone, button, field, icon_button, labeled, password_rules, unless};
 use crate::ui::dialog::Dialog;
 use crate::ui::session::Session;
 use crate::ui::state::State;
@@ -202,22 +202,14 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
         None,
         if matches!(dialog, Dialog::History(_) | Dialog::Info) { "Fechar" } else { "Cancelar" },
     );
-    let cancel = if state.busy {
-        disabled(cancel)
-    } else {
-        cancel.on_press(|s: &mut State| {
-            s.dialog = None;
-            s.form = Default::default();
-        })
-    };
+    let cancel = unless(state.busy, cancel, |s, _| {
+        s.dialog = None;
+        s.form = Default::default();
+    });
     let mut buttons = row().gap(12.0).flex_wrap().justify_end().child(cancel);
     if !confirm.is_empty() {
         let action = button(Tone::PrimaryOnSecret, "dialog-confirm", None, confirm);
-        buttons = buttons.child(if state.busy {
-            disabled(action)
-        } else {
-            action.on_press(|s: &mut State, tx: &mut Tx| s.confirm(tx))
-        });
+        buttons = buttons.child(unless(state.busy, action, |s, tx| s.confirm(tx)));
     }
     el().key("dialog-layer")
         .absolute(0.0, 0.0)

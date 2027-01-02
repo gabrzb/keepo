@@ -1,4 +1,4 @@
-use rune::{Color, El, Icon, icon, row, text};
+use rune::{Color, El, Icon, Tx, icon, row, text};
 
 use crate::ui::dialog::Dialog;
 use crate::ui::state::State;
@@ -79,6 +79,16 @@ pub fn button(tone: Tone, key: &str, glyph: Option<&'static Icon>, label: &str) 
 
 pub fn disabled(control: El) -> El {
     control.disabled(true).focusable(false).opacity(0.45)
+}
+
+/// A control that only answers while nothing is `busy`.
+pub fn unless(busy: bool, control: El, press: impl Fn(&mut State, &mut Tx) + 'static) -> El {
+    if busy { disabled(control) } else { control.on_press(press) }
+}
+
+/// The icon and the name of the button that hides or shows a secret.
+pub fn eye(shown: bool) -> (&'static Icon, &'static str) {
+    if shown { (&icons::EYE_SLASH, "Esconder") } else { (&icons::EYE, "Mostrar") }
 }
 
 pub fn icon_button(key: &str, glyph: &'static Icon, label: &str, ink: Color) -> El {

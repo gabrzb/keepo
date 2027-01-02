@@ -39,6 +39,19 @@ fn bar(name: El, actions: impl IntoIterator<Item = El>) -> El {
     split(name_side().h(72.0).px(24.0).justify_center().child(name), right).key("bar").role("toolbar")
 }
 
+/// The actions of a page at the bottom of a phone.
+fn bottom_bar(key: &str, actions: impl IntoIterator<Item = El>) -> El {
+    row()
+        .key(key)
+        .role("toolbar")
+        .h(layout::BOTTOM_BAR)
+        .px(16.0)
+        .gap(8.0)
+        .center_y()
+        .fill(theme::surface_navigation())
+        .children(actions)
+}
+
 /// A bar with the name of the page, which the top bar of a phone already shows.
 fn title_bar(name: El, actions: Vec<El>) -> El {
     if !layout::compact() {

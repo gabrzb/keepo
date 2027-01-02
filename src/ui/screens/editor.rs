@@ -1,15 +1,15 @@
 use rune::{El, ScrollSpec, Tx, col, row, text};
 
 use super::opened::line_button;
-use super::title_bar;
+use super::{bottom_bar, title_bar};
 use crate::core::model::{Id, Kind};
 use crate::ui::components::{
-    Side, Tone, button, field, info_button, labeled, name_side, section, segmented, split, stepper, switch,
+    Side, Tone, button, eye, field, info_button, labeled, labeled_switch, name_side, section, segmented, split, stepper,
 };
 use crate::ui::editor::{Editor, USUAL_SECURITY};
 use crate::ui::session::Session;
 use crate::ui::state::State;
-use crate::ui::theme::{self, BODY, TITLE};
+use crate::ui::theme::{self, TITLE};
 use crate::ui::{format, icons, info, layout};
 
 pub fn view(state: &State, session: &Session) -> El {
@@ -28,16 +28,7 @@ pub fn view(state: &State, session: &Session) -> El {
     });
     if compact {
         let both = section(identity(editor, session), secret(editor, session)).key("editor");
-        let foot = row()
-            .key("bar")
-            .role("toolbar")
-            .h(layout::BOTTOM_BAR)
-            .px(16.0)
-            .gap(8.0)
-            .center_y()
-            .fill(theme::surface_navigation())
-            .child(cancel.h(52.0).w(120.0))
-            .child(save.h(52.0).grow(1.0));
+        let foot = bottom_bar("bar", [cancel.h(52.0).w(120.0), save.h(52.0).grow(1.0)]);
         return col().h_full().child(both.grow(1.0).min_h(0.0).scroll(ScrollSpec::default())).child(foot);
     }
     let heading = text(editor.title()).key("editor-title").font(TITLE).color(theme::text_on_identity());
@@ -83,25 +74,16 @@ fn identity(editor: &Editor, session: &Session) -> El {
         "Nome",
         tall(field(side, "name", None, "Nome", "", &editor.name, |s| &mut s.editor.name)),
     ));
-    if editor.kind == Kind::Password {
-        all = all
-            .child(labeled(
-                side,
-                "Usuário ou e-mail",
-                tall(field(side, "detail", None, "Usuário ou e-mail", "", &editor.detail, |s| &mut s.editor.detail)),
-            ))
-            .child(labeled(
-                side,
-                "Site",
-                tall(field(side, "site", None, "Site", "", &editor.site, |s| &mut s.editor.site)),
-            ));
-    }
-    if editor.kind == Kind::Wifi {
-        all = all.child(labeled(
-            side,
-            "Segurança",
-            tall(field(side, "detail", None, "Segurança", USUAL_SECURITY, &editor.detail, |s| &mut s.editor.detail)),
-        ));
+    let detail = |label: &str, hint: &str| {
+        labeled(side, label, tall(field(side, "detail", None, label, hint, &editor.detail, |s| &mut s.editor.detail)))
+    };
+    match editor.kind {
+        Kind::Password => {
+            let site = tall(field(side, "site", None, "Site", "", &editor.site, |s| &mut s.editor.site));
+            all = all.child(detail("Usuário ou e-mail", "")).child(labeled(side, "Site", site));
+        }
+        Kind::Wifi => all = all.child(detail("Segurança", USUAL_SECURITY)),
+        Kind::Note => {}
     }
     let mut folders = session.folder_choices(editor.kind);
     if folders.is_empty() {
@@ -133,10 +115,10 @@ fn folder_choice(id: Option<Id>, name: &str, on: bool) -> El {
 fn secret(editor: &Editor, session: &Session) -> El {
     let side = Side::Secret;
     let mut all = col().key("editor-secret").px(layout::margin()).pt(8.0).pb(24.0).gap(16.0);
-    if editor.kind != Kind::Note {
+    if editor.kind.has_password() {
         let shown = editor.secret.is_revealed();
         let input = tall(field(side, "secret", None, "Senha", "", &editor.secret, |s| &mut s.editor.secret));
-        let (glyph, show) = if shown { (&icons::EYE_SLASH, "Esconder") } else { (&icons::EYE, "Mostrar") };
+        let (glyph, show) = eye(shown);
         let (reveal, generate) = if layout::compact() {
             (
                 line_button(Tone::QuietOnSecret, "editor-reveal", glyph, &format!("{show} senha"), show),
@@ -164,7 +146,7 @@ fn secret(editor: &Editor, session: &Session) -> El {
             ))
             .child(options(session));
     }
-    if editor.kind == Kind::Password {
+    if editor.kind.is_login() {
         let label = "Chave 2FA (opcional)";
         let hint = "Chave em texto ou link otpauth://";
         all = all.child(labeled(
@@ -173,11 +155,11 @@ fn secret(editor: &Editor, session: &Session) -> El {
             tall(field(side, "totp", None, label, hint, &editor.totp, |s| &mut s.editor.totp)),
         ));
     }
-    let label = if editor.kind == Kind::Note { "Texto" } else { "Anotações" };
+    let label = if editor.kind.has_password() { "Anotações" } else { "Texto" };
     let notes = field(side, "notes", None, label, "", &editor.notes, |s| &mut s.editor.notes);
     let notes = notes
         .h_fit()
-        .min_h(if editor.kind == Kind::Note {
+        .min_h(if !editor.kind.has_password() {
             420.0
         } else if layout::compact() {
             120.0
@@ -194,15 +176,11 @@ fn options(session: &Session) -> El {
     let side = Side::Secret;
     let options = session.options;
     let toggle = |key: &'static str, label: &'static str, on: bool, flip: fn(&mut Session)| {
-        row()
-            .gap(8.0)
-            .center_y()
-            .child(switch(side, key, label, on, move |s, _| {
-                if let Some(session) = &mut s.session {
-                    flip(session);
-                }
-            }))
-            .child(text(label).font(BODY).color(theme::text_on_secret()).a11y_hidden())
+        labeled_switch(side, key, label, side.ink(), on, move |s, _| {
+            if let Some(session) = &mut s.session {
+                flip(session);
+            }
+        })
     };
     // Two columns on a phone, the first as wide as the stepper.
     let under_stepper = |toggle: El| if layout::compact() { toggle.w(196.0) } else { toggle };

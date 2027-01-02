@@ -4,12 +4,10 @@ use std::rc::Rc;
 use rune::{Color, Curve, Easing, El, GrowthSpec, Icon, ScrollSpec, Spring, Transition, Tx, col, el, icon, row, text};
 
 use super::opened::open_entry;
-use super::{bar, empty, phone_search, plain_area};
+use super::{bar, bottom_bar, empty, phone_search, plain_area};
 use crate::core::model::{Content, Entry, Id, Kind};
 use crate::core::settings::Order;
-use crate::ui::components::{
-    Side, Tone, button, disabled, icon_button, key_link, key_ring, round_button, search_field,
-};
+use crate::ui::components::{Side, Tone, button, icon_button, key_link, key_ring, round_button, search_field, unless};
 use crate::ui::dialog::Dialog;
 use crate::ui::session::Session;
 use crate::ui::state::{State, line};
@@ -133,10 +131,8 @@ pub fn view(state: &State, session: &Session, kind: Option<Kind>) -> El {
         if !layout::compact() {
             return col().h_full().child(bar(search, actions)).child(content);
         }
-        let mut below =
-            row().key("bar").role("toolbar").h(layout::BOTTOM_BAR).px(16.0).gap(8.0).center_y().justify_end();
-        below = below.fill(theme::surface_navigation());
-        let below = below.children(actions.into_iter().map(|action| action.h(48.0).px(8.0).grow(1.0)));
+        let actions = actions.into_iter().map(|action| action.h(48.0).px(8.0).grow(1.0));
+        let below = bottom_bar("bar", actions).justify_end();
         col()
             .h_full()
             .child(phone_search(search))
@@ -181,9 +177,9 @@ fn quiet() -> Tone {
     if layout::compact() { Tone::QuietOnIdentity } else { Tone::QuietOnSecret }
 }
 
-fn import_button(tone: Tone, state: &State) -> El {
+pub fn import_button(tone: Tone, state: &State) -> El {
     let import = button(tone, "import", None, if state.busy { "Lendo" } else { "Importar CSV" });
-    if state.busy { disabled(import) } else { import.on_press(|s: &mut State, tx: &mut Tx| s.choose_csv(tx)) }
+    unless(state.busy, import, |s, tx| s.choose_csv(tx))
 }
 
 fn toolbar(state: &State, session: &Session, kind: Option<Kind>) -> Vec<El> {
@@ -244,7 +240,7 @@ fn nothing_yet(state: &State, kind: Option<Kind>) -> El {
         Some(Kind::Wifi) => "Nenhuma rede",
     };
     let mut buttons: Vec<El> = (!layout::compact()).then(|| new_button(kind)).into_iter().collect();
-    if matches!(kind, None | Some(Kind::Password)) {
+    if kind.is_none_or(Kind::is_login) {
         buttons.push(import_button(Tone::QuietOnSecret, state));
     }
     let (glyph, color) = kind.map_or((&icons::ROWS, theme::pin_setting()), |kind| (glyph(kind), pin_color(kind)));

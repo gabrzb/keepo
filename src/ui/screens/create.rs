@@ -1,8 +1,8 @@
 use rune::{El, ScrollSpec, Tx, col, el, row, text};
 
-use crate::ui::components::{Safe, Side, Tone, button, disabled, field, labeled, logo, password_rules, switch};
+use crate::ui::components::{Safe, Side, Tone, button, field, labeled, labeled_switch, logo, password_rules, unless};
 use crate::ui::state::{Screen, State};
-use crate::ui::theme::{self, BODY, DISPLAY, HEADLINE};
+use crate::ui::theme::{self, DISPLAY, HEADLINE};
 use crate::ui::unlocking::Door;
 use crate::ui::{icons, layout};
 
@@ -60,7 +60,7 @@ fn phone(state: &State) -> El {
     let form = &state.form;
     let side = Side::Identity;
     let create = button(Tone::PrimaryOnIdentity, "save", None, if state.busy { "Criando" } else { "Criar cofre" });
-    let create = if state.busy { disabled(create) } else { create.on_press(|s: &mut State, tx: &mut Tx| s.create(tx)) };
+    let create = unless(state.busy, create, |s, tx| s.create(tx));
     col()
         .key("create-side")
         .w_full()
@@ -89,16 +89,10 @@ fn phone(state: &State) -> El {
             "Digite a senha de novo",
             field(side, "repeat", None, "Digite a senha de novo", "", &form.repeat, |s| &mut s.form.repeat),
         ))
-        .child(
-            row()
-                .gap(8.0)
-                .center_y()
-                .child(switch(side, "reveal", "Mostrar senha", form.new.is_revealed(), |s, _| {
-                    let on = !s.form.new.is_revealed();
-                    s.form.reveal(on);
-                }))
-                .child(text("Mostrar senha").font(BODY).color(theme::text_on_identity()).a11y_hidden()),
-        )
+        .child(labeled_switch(side, "reveal", "Mostrar senha", side.ink(), form.new.is_revealed(), |s, _| {
+            let on = !s.form.new.is_revealed();
+            s.form.reveal(on);
+        }))
         .child(row().gap(12.0).pt(8.0).child(create).child(
             button(Tone::QuietOnIdentity, "back", None, "Voltar").on_press(|s: &mut State| s.show(Screen::Vaults)),
         ))

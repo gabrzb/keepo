@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use rune::{El, GrowthSpec, ScrollSpec, Tx, col, el, icon, row, text};
 
-use super::{backdrop, bar, empty, entries, phone_search, plain_area};
+use super::{backdrop, bar, bottom_bar, empty, entries, phone_search, plain_area};
 use crate::core::health::Problem;
 use crate::core::model::{Entry, Id, Item, Kind};
 use crate::ui::components::{Side, Tone, bracket, button, info_button, key_on_ring, search_field};
@@ -41,18 +41,13 @@ pub fn view(state: &State, session: &Session) -> El {
             .grow(1.0)
             .min_h(0.0)
             .child(list.pt(8.0).pb(20.0).child(warnings_on_phone(groups(session, &found), current.0)))
-            .child(
-                row()
-                    .key("warning-actions")
-                    .role("toolbar")
-                    .h(layout::BOTTOM_BAR)
-                    .px(16.0)
-                    .gap(8.0)
-                    .center_y()
-                    .fill(theme::surface_navigation())
-                    .child(ignore_button(Tone::QuietOnIdentity, current.0, current.1).h(52.0).grow(1.0))
-                    .child(fix_button(Tone::PrimaryOnIdentity, current.0, current.1).h(52.0).grow(1.0)),
-            )
+            .child(bottom_bar(
+                "warning-actions",
+                [
+                    ignore_button(Tone::QuietOnIdentity, current.0, current.1).h(52.0).grow(1.0),
+                    fix_button(Tone::PrimaryOnIdentity, current.0, current.1).h(52.0).grow(1.0),
+                ],
+            ))
     } else {
         let list = col().key("list").w_full().h_full().scroll(ScrollSpec::default());
         backdrop(list.pt(20.0).pb(24.0).child(warnings(groups(session, &found))))

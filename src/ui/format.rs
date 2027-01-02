@@ -60,9 +60,12 @@ pub fn hex(id: &Id) -> String {
 }
 
 pub fn day_and_time(at: Timestamp, now: Timestamp, zone: &TimeZone) -> String {
-    let local = at.to_zoned_datetime(zone.clone());
-    let day = day(local.date(), now.to_zoned_datetime(zone.clone()).date());
-    format!("{day}, {:02}:{:02}", local.hour(), local.minute())
+    let date = |at: Timestamp| at.to_zoned_datetime(zone.clone()).date();
+    format!("{}, {}", day(date(at), date(now)), time(at, zone))
+}
+
+pub fn time(at: Timestamp, zone: &TimeZone) -> String {
+    at.to_zoned_datetime(zone.clone()).strftime("%H:%M").to_string()
 }
 
 fn day(day: Date, today: Date) -> String {
