@@ -14,7 +14,7 @@ pub fn view(state: &State) -> El {
     for (index, vault) in state.settings.vaults.iter().enumerate() {
         let path = vault.path.clone();
         let name = format::vault_name(&path);
-        let place = if path.exists() { state.place(&path) } else { "Arquivo não encontrado".into() };
+        let place = if state.missing.contains(&path) { "Arquivo não encontrado".into() } else { state.place(&path) };
         let (fill, ink, muted) = if index == 0 {
             (
                 theme::action_on_identity(),

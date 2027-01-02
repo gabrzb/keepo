@@ -30,10 +30,10 @@ fn write(
     let now = Timestamp::now();
     archive.save(&snapshot, folder, now, progress)?;
     // Only the automatic routine deletes old copies; a manual backup never removes files.
-    if let Some(keep) = prune {
-        archive.prune(folder, now, &TimeZone::system(), keep)?;
+    match prune {
+        Some(keep) => archive.prune(folder, now, &TimeZone::system(), keep),
+        None => archive.list(folder),
     }
-    archive.list(folder)
 }
 
 impl State {

@@ -34,14 +34,17 @@ fn grade(password: &str) -> Grade {
     }
 }
 
-pub fn strength(items: &[(Id, Item)]) -> Strength {
+/// Slow for many items: call it off the UI thread.
+pub fn strength<'a>(items: impl IntoIterator<Item = &'a (Id, Item)>) -> Strength {
+    let passwords: Vec<(Id, &str)> =
+        items.into_iter().filter_map(|(id, item)| Some((*id, password(item)?.1))).collect();
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let rate = |part: &[(Id, Item)]| -> Vec<_> {
-        part.iter().filter_map(|(id, item)| Some((*id, grade(password(item)?.1)))).collect()
-    };
+    let rate = |part: &[(Id, &str)]| -> Vec<_> { part.iter().map(|(id, password)| (*id, grade(password))).collect() };
     std::thread::scope(|scope| {
-        let parts: Vec<_> =
-            items.chunks(items.len().div_ceil(threads).max(1)).map(|part| scope.spawn(move || rate(part))).collect();
+        let parts: Vec<_> = passwords
+            .chunks(passwords.len().div_ceil(threads).max(1))
+            .map(|part| scope.spawn(move || rate(part)))
+            .collect();
         parts.into_iter().flat_map(|part| part.join().expect("rating a password never panics")).collect()
     })
 }
@@ -77,7 +80,7 @@ pub fn problems(items: &[(Id, Item)], strength: &Strength, now: Option<i64>) -> 
         .collect()
 }
 
-fn password(item: &Item) -> Option<(&Entry, &str)> {
+pub fn password(item: &Item) -> Option<(&Entry, &str)> {
     match item {
         Item::Entry(entry) if entry.deleted.is_none() => match &entry.content {
             Content::Password { password, .. } if !password.is_empty() => Some((entry, password)),

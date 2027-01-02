@@ -123,16 +123,17 @@ impl Archive {
         }
     }
 
-    /// Corrupt backups are never deleted and never count as a kept copy.
-    pub fn prune(&self, folder: &Path, now: Timestamp, zone: &TimeZone, keep: Keep) -> Result<(), Error> {
-        let mut backups = self.list(folder)?;
-        backups.retain(|b| b.state != State::Corrupt);
-        let taken: Vec<_> = backups.iter().map(|b| b.taken).collect();
+    /// Returns the backups that are left. Corrupt ones are never deleted and never count as a kept copy.
+    pub fn prune(&self, folder: &Path, now: Timestamp, zone: &TimeZone, keep: Keep) -> Result<Vec<Backup>, Error> {
+        let backups = self.list(folder)?;
+        let taken: Vec<_> = backups.iter().filter(|b| b.state != State::Corrupt).map(|b| b.taken).collect();
         let expired = retention::expired(&taken, now, zone, keep);
-        for backup in backups.iter().filter(|b| expired.contains(&b.taken)) {
+        let (gone, left): (Vec<_>, Vec<_>) =
+            backups.into_iter().partition(|b| b.state != State::Corrupt && expired.contains(&b.taken));
+        for backup in gone {
             fs::remove_file(&backup.path)?;
         }
-        Ok(())
+        Ok(left)
     }
 }
 
@@ -242,8 +243,9 @@ mod tests {
         let foreign = other.back_up(&dir.0, at(1)).unwrap();
         let corrupt = mine.back_up(&dir.0, at(3 * hour)).unwrap();
         fs::write(&corrupt, "junk").unwrap();
-        mine.archive().unwrap().prune(&dir.0, at(100 * 24 * hour), &TimeZone::UTC, Keep::Year).unwrap();
-        let left: Vec<_> = mine.archive().unwrap().list(&dir.0).unwrap().into_iter().map(|b| b.taken).collect();
+        let left = mine.archive().unwrap().prune(&dir.0, at(100 * 24 * hour), &TimeZone::UTC, Keep::Year).unwrap();
+        assert_eq!(left, mine.archive().unwrap().list(&dir.0).unwrap());
+        let left: Vec<_> = left.into_iter().map(|b| b.taken).collect();
         assert_eq!(left, [at(3 * hour), at(2 * hour)]);
         assert!(foreign.exists() && corrupt.exists() && dir.vault().exists());
     }

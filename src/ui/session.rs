@@ -101,10 +101,17 @@ impl Session {
             self.strength.remove(id);
         }
         self.items.retain(|(id, _)| !delete.contains(id));
-        self.strength.extend(health::strength(&save));
+        let places: HashMap<Id, usize> = self.items.iter().zip(0..).map(|((id, _), at)| (*id, at)).collect();
+        let secret = |item| health::password(item).map(|(_, password)| password);
+        let changed = save.iter().filter(|(id, item)| match places.get(id) {
+            Some(at) => secret(item) != secret(&self.items[*at].1),
+            None => !self.strength.contains_key(id),
+        });
+        let strength = health::strength(changed);
+        self.strength.extend(strength);
         for (id, item) in save {
-            match self.items.iter_mut().find(|(known, _)| *known == id) {
-                Some((_, old)) => *old = item,
+            match places.get(&id) {
+                Some(at) => self.items[*at].1 = item,
                 None => self.items.push((id, item)),
             }
         }
@@ -115,6 +122,11 @@ impl Session {
         }
         self.rate(self.warn_old);
         Ok(())
+    }
+
+    /// Takes the strength of items about to be saved, which were rated off the UI thread.
+    pub fn already_rated(&mut self, strength: Strength) {
+        self.strength.extend(strength);
     }
 
     pub fn rate(&mut self, warn_old: bool) {

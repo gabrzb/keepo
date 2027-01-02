@@ -1,5 +1,7 @@
+use std::rc::Rc;
+
 use jiff::Timestamp;
-use rune::{El, ScrollSpec, col, el, icon, row, text};
+use rune::{El, GrowthSpec, ScrollSpec, col, el, icon, row, text};
 
 use super::entries::{glyph, pin_color};
 use super::{backdrop, empty, plain_area, title_bar};
@@ -10,6 +12,8 @@ use crate::ui::session::Session;
 use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, TITLE};
 use crate::ui::{format, icons, info, layout};
+
+const ROW: f32 = 48.0;
 
 pub fn view(state: &State, session: &Session) -> El {
     let trash = session.trash();
@@ -22,10 +26,18 @@ pub fn view(state: &State, session: &Session) -> El {
     let clear = button(Tone::QuietOnSecret, "empty-trash", Some(&icons::TRASH), "Esvaziar lixeira")
         .on_press(|s: &mut State| s.ask(Dialog::EmptyTrash));
     let now = Timestamp::now().as_second();
-    let mut list = col().key("list").role("list").w_full().h_full().scroll(ScrollSpec::default());
-    for (id, entry) in trash {
-        list = list.child(deleted_row(id, entry, entry.days_left(now).unwrap_or(0)));
-    }
+    let ids: Rc<[Id]> = trash.into_iter().map(|(id, _)| id).collect();
+    let keys = ids.clone();
+    let rows = col().key("rows").role("list").w_full().growth(GrowthSpec::default()).virtual_rows(
+        ids.len(),
+        ROW,
+        move |_: &State, i| format!("deleted-{}", format::hex(&keys[i])).into(),
+        move |state: &State, i| {
+            let entry = state.session.as_ref().and_then(|session| session.entry(&ids[i]));
+            entry.map_or_else(el, |entry| deleted_row(ids[i], entry, entry.days_left(now).unwrap_or(0)))
+        },
+    );
+    let list = col().key("list").w_full().h_full().scroll(ScrollSpec::default()).child(rows);
     col().h_full().child(title_bar(title, info.into_iter().chain([clear]).collect())).child(backdrop(list))
 }
 
@@ -43,17 +55,17 @@ fn deleted_row(id: Id, entry: &Entry, days: i64) -> El {
         .child(icon(glyph(entry.content.kind()), 18.0).color(ink))
         .child(text(name.clone()).font(BODY).color(ink).truncate().max_w(220.0).shrink())
         .children((!compact).then(|| detail.grow(1.0).align(rune::Align::End).truncate()));
-    let left = name_side().h(48.0).pl(layout::margin()).justify_center().child(pin);
+    let left = name_side().h(ROW).pl(layout::margin()).justify_center().child(pin);
     let restore = move |s: &mut State| s.restore_entry(id);
     let purge = icon_button("purge", &icons::TRASH, &format!("Excluir {name} de vez"), theme::text_on_secret_muted())
         .on_press(move |s: &mut State| s.ask(Dialog::Purge(id)));
-    let row_of = |right: El| split(left, right).key(format!("deleted-{}", format::hex(&id))).role("listitem");
+    let row_of = |right: El| split(left, right).role("listitem");
     if compact {
         let days = format!("{} d", days.max(1));
         let back = icon_button("restore", &icons::CLOCK, &format!("Restaurar {name}"), theme::text_on_secret());
         return row_of(
             row()
-                .h(48.0)
+                .h(ROW)
                 .pl(8.0)
                 .pr(4.0)
                 .center_y()
@@ -68,7 +80,7 @@ fn deleted_row(id: Id, entry: &Entry, days: i64) -> El {
     };
     let round = theme::RADIUS_PIN;
     let right = row()
-        .h(48.0)
+        .h(ROW)
         .pr(24.0)
         .gap(12.0)
         .center_y()

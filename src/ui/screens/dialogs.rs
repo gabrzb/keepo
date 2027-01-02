@@ -80,7 +80,7 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
                 if state.busy { "Trocando" } else { "Trocar" },
             )
         }
-        Dialog::Import(plan) => {
+        Dialog::Import(plan, _) => {
             let mut lines = vec![format::count(plan.new, "registro novo", "registros novos")];
             if plan.repeated > 0 {
                 lines.push(format::count(plan.repeated, "repetido, que fica de fora", "repetidos, que ficam de fora"));
