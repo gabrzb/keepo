@@ -385,6 +385,23 @@ fn changes_the_master_password_and_restores_an_old_backup() {
 }
 
 #[test]
+fn a_password_changed_after_the_vault_locks_leaves_the_login_alone() {
+    let mut app = App::open(demo::items());
+    app.rt.update(|s, tx| {
+        s.ask(Dialog::ChangePassword);
+        s.form.password = TextEdit::new(PASSWORD).secure();
+        s.form.new = TextEdit::new(OTHER).secure();
+        s.form.repeat = TextEdit::new(OTHER).secure();
+        s.confirm(tx);
+        s.computer_locked(tx);
+        s.form.password = TextEdit::new("já digitada").secure();
+    });
+    app.settle();
+    assert_eq!(app.state().form.password.text, "já digitada");
+    assert!(app.notice().contains("Senha do cofre trocada"), "{}", app.notice());
+}
+
+#[test]
 fn preferences_that_cannot_be_read_are_never_saved_over() {
     let mut app = App::new();
     let folder = app.dir.0.clone();
