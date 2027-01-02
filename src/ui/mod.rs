@@ -57,7 +57,7 @@ pub fn run() {
         .on_key_capture(|state, key, tx| {
             state.touch();
             // Android sends its Back gesture as Escape, which a focused field would keep to itself.
-            let back = layout::compact() && key.key == Key::Escape && state.dialog.is_none() && !state.menu;
+            let back = layout::compact() && key.key == Key::Escape && state.view.dialog.is_none() && !state.view.menu;
             state.skip_unlocking(tx) || back && state.back(tx)
         })
         .on_visibility(|state, visible, tx| {
@@ -119,7 +119,7 @@ fn shortcut(state: &mut State, key: &KeyEvent, tx: &mut Tx) -> bool {
     let Screen::Page(page) = state.screen else {
         return false;
     };
-    if state.dialog.is_some() {
+    if state.view.dialog.is_some() {
         return false;
     }
     if key.is_command('l') {
@@ -163,7 +163,7 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
     );
     let (width, height) = layout::size();
     // Behind the door of a new vault, its page is small and far away.
-    let door = state.session.as_ref().and(state.unlocking.door()).filter(|_| state.unlocking.covers_page());
+    let door = state.session.as_ref().and(state.view.unlocking.door()).filter(|_| state.view.unlocking.covers_page());
     let back = el().frame_motion(Curve::Instant).scale_motion(Curve::Instant).origin(0.0, 0.0);
     let back = match &door {
         Some((door, _)) => {
@@ -176,14 +176,14 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
         el().key("stage").absolute(left, top).size(width, height).clip_soft(0.0).fill(theme::surface_secret()).child(
             back.key("back").w_full().h_full().children(match (state.screen, &state.session) {
                 (Screen::Create, _) => {
-                    let leave = if state.opening.is_some() { AT_ONCE } else { DISSOLVE };
+                    let leave = if state.view.opening.is_some() { AT_ONCE } else { DISSOLVE };
                     Some(dissolve_in(leave, "create-screen", create::view(state)))
                 }
                 (Screen::Login, _) => None,
                 (Screen::Page(page), Some(session)) => {
                     let content = if state.editor.active {
                         editor_screen::view(state, session)
-                    } else if page == Page::Home && !state.search.text.is_empty() {
+                    } else if page == Page::Home && !state.view.search.text.is_empty() {
                         entries::view(state, session, None)
                     } else {
                         match page {
@@ -212,11 +212,11 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
         );
     // Its own layer: a screen on its way out paints over what comes after it in the same layer.
     let front = (state.screen == Screen::Login).then(|| {
-        let leave = if state.opening.is_some() { AT_ONCE } else { DISSOLVE };
+        let leave = if state.view.opening.is_some() { AT_ONCE } else { DISSOLVE };
         dissolve_in(leave, "login-screen", login::view(state))
     });
     stage = stage.child(el().key("front").absolute(0.0, 0.0).w_full().h_full().children(front));
-    if state.session.is_some() && state.unlocking.covers_page() && !layout::short() {
+    if state.session.is_some() && state.view.unlocking.covers_page() && !layout::short() {
         stage = stage.child(
             el().key("film")
                 .absolute(0.0, 0.0)
@@ -230,12 +230,12 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
                 }),
         );
     }
-    if let (true, Some(session), Screen::Page(page)) = (state.menu, &state.session, state.screen) {
+    if let (true, Some(session), Screen::Page(page)) = (state.view.menu, &state.session, state.screen) {
         stage = stage.child(menu(state, session, page));
     }
-    if let (Some(dialog), Some(session)) = (&state.dialog, &state.session) {
+    if let (Some(dialog), Some(session)) = (&state.view.dialog, &state.session) {
         stage = stage.child(dialogs::view(state, session, dialog));
-    } else if let Some(notice) = &state.notice {
+    } else if let Some(notice) = &state.view.notice {
         // On a phone the notice stays clear of the buttons at the bottom, which are two rows on an open entry.
         let below = match (layout::compact() && state.session.is_some(), !state.editor.active && state.opened_alone()) {
             (false, _) => 24.0,
@@ -257,7 +257,7 @@ fn top_bar(state: &State, page: Page) -> El {
             s.back(tx);
         })
     } else {
-        icon_button("menu", &icons::LIST, "Abrir o menu", ink).on_press(|s: &mut State| s.menu = true)
+        icon_button("menu", &icons::LIST, "Abrir o menu", ink).on_press(|s: &mut State| s.view.menu = true)
     };
     let name = if state.editor.active { state.editor.title() } else { title(page) };
     row()
@@ -288,7 +288,7 @@ fn menu(state: &State, session: &session::Session, page: Page) -> El {
             el().key("menu-side")
                 .h_full()
                 .w_fit()
-                .modal_tx(true, |s: &mut State, _| s.menu = false)
+                .modal_tx(true, |s: &mut State, _| s.view.menu = false)
                 .transition(Transition::offset(-288.0, 0.0))
                 .transition_motion(slide, slide)
                 .child(sidebar(state, session, page)),
@@ -348,7 +348,7 @@ fn notice_bar(notice: &state::Notice, below: f32) -> El {
                 )
                 .child(
                     icon_button("notice-close", &icons::X, "Fechar aviso", ink)
-                        .on_press(|s: &mut State| s.notice = None),
+                        .on_press(|s: &mut State| s.view.notice = None),
                 ),
         )
 }

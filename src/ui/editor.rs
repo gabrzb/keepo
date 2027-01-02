@@ -159,7 +159,7 @@ impl Editor {
 impl State {
     pub fn new_entry(&mut self, kind: Kind, folder: Option<Id>, tx: &mut Tx) {
         self.editor = Editor::blank(kind, folder);
-        self.notice = None;
+        self.view.notice = None;
         if let Some(session) = &mut self.session {
             session.close_entry();
             session.selected = None;
@@ -172,7 +172,7 @@ impl State {
             return;
         };
         self.editor = Editor::of(id, entry);
-        self.notice = None;
+        self.view.notice = None;
         tx.focus_when_shown(if entry.content.kind().has_password() { "secret" } else { "notes" }, false);
     }
 

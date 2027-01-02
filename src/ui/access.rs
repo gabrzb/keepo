@@ -8,7 +8,7 @@ use zeroize::Zeroizing;
 use super::editor::Editor;
 use super::layout;
 use super::session::Session;
-use super::state::{Form, Screen, State};
+use super::state::{Screen, State};
 use super::unlocking::Unlocking;
 use crate::core::model::{Id, Item};
 use crate::core::vault::{EXTENSIONS, Error, Vault};
@@ -30,17 +30,17 @@ fn vault_filter() -> Vec<(String, Vec<String>)> {
 
 impl State {
     pub fn unlock(&mut self, tx: &mut Tx) {
-        if self.busy || self.form.password.text.is_empty() || self.seconds_to_retry() > 0 {
+        if self.view.busy || self.view.form.password.text.is_empty() || self.seconds_to_retry() > 0 {
             return;
         }
-        let key_file = self.needs_key_file.then(|| self.key_file()).flatten();
-        if self.needs_key_file && key_file.is_none() {
+        let key_file = self.view.needs_key_file.then(|| self.key_file()).flatten();
+        if self.view.needs_key_file && key_file.is_none() {
             return self.fail(Error::NeedsKeyFile.to_string());
         }
-        let password = Zeroizing::new(self.form.password.text.clone());
+        let password = Zeroizing::new(self.view.form.password.text.clone());
         let (path, options) = (self.path.clone(), self.default_options());
-        self.busy = true;
-        self.notice = None;
+        self.view.busy = true;
+        self.view.notice = None;
         let visit = self.visit;
         self.run(
             move || {
@@ -54,16 +54,16 @@ impl State {
                 if state.visit != visit {
                     return;
                 }
-                state.busy = false;
+                state.view.busy = false;
                 if result.is_ok() {
                     state.settings.remember(&path).key_file = key_file;
                 }
                 match result {
                     Ok(session) if state.still.get() => state.enter(session),
                     Ok(session) => {
-                        state.busy = true;
-                        state.opening = Some(session);
-                        state.unlocking.open(state.typed());
+                        state.view.busy = true;
+                        state.view.opening = Some(session);
+                        state.view.unlocking.open(state.typed());
                         tx.wake_after(Duration::ZERO);
                     }
                     Err(Error::Crypto(crypto::Error::Unopened)) => state.refuse(tx),
@@ -75,23 +75,23 @@ impl State {
     }
 
     pub fn typed(&self) -> usize {
-        self.form.password.text.chars().count()
+        self.view.form.password.text.chars().count()
     }
 
     pub fn turn_lock(&mut self, clock: f64, tx: &mut Tx) -> bool {
-        let moving = self.unlocking.step(clock, self.typed(), self.still.get());
-        if self.opening.is_some() && self.still.get() {
+        let moving = self.view.unlocking.step(clock, self.typed(), self.still.get());
+        if self.view.opening.is_some() && self.still.get() {
             return self.skip_unlocking(tx);
         }
-        if self.unlocking.ready_to_enter()
-            && let Some(session) = self.opening.take()
+        if self.view.unlocking.ready_to_enter()
+            && let Some(session) = self.view.opening.take()
         {
-            let film = std::mem::take(&mut self.unlocking);
-            let name = std::mem::take(&mut self.form.name);
+            let film = std::mem::take(&mut self.view.unlocking);
+            let name = std::mem::take(&mut self.view.form.name);
             self.enter(session);
-            self.unlocking = film;
+            self.view.unlocking = film;
             // Still written on the door of a new vault while it swings.
-            self.form.name = name;
+            self.view.form.name = name;
         }
         if moving {
             tx.wake_after(Duration::ZERO);
@@ -101,10 +101,10 @@ impl State {
 
     /// Lands on the vault at once. Tells whether there was anything to skip.
     pub fn skip_unlocking(&mut self, tx: &mut Tx) -> bool {
-        if let Some(session) = self.opening.take() {
+        if let Some(session) = self.view.opening.take() {
             self.enter(session);
-        } else if self.session.is_some() && self.unlocking.covers_page() {
-            self.unlocking = Unlocking::default();
+        } else if self.session.is_some() && self.view.unlocking.covers_page() {
+            self.view.unlocking = Unlocking::default();
         } else {
             return false;
         }
@@ -115,10 +115,10 @@ impl State {
     fn refuse(&mut self, tx: &mut Tx) {
         tx.animated();
         self.failures += 1;
-        self.login_failed = true;
-        self.unlocking.refuse(self.typed());
+        self.view.login_failed = true;
+        self.view.unlocking.refuse(self.typed());
         tx.wake_after(Duration::ZERO);
-        self.form.password.clear();
+        self.view.form.password.clear();
         self.retry_at = Timestamp::now() + SignedDuration::from_secs(wait(self.failures).into());
         tx.focus("password", false);
     }
@@ -130,17 +130,17 @@ impl State {
     }
 
     pub fn create(&mut self, tx: &mut Tx) {
-        if self.busy {
+        if self.view.busy {
             return;
         }
-        let name = self.form.name.text.trim().replace(['/', '\0'], "-");
+        let name = self.view.form.name.text.trim().replace(['/', '\0'], "-");
         if name.is_empty() {
             return self.fail("Dê um nome ao cofre");
         }
-        if !crypto::is_strong_master(&self.form.new.text) {
+        if !crypto::is_strong_master(&self.view.form.new.text) {
             return self.fail(Error::WeakPassword.to_string());
         }
-        if self.form.new.text != self.form.repeat.text {
+        if self.view.form.new.text != self.view.form.repeat.text {
             return self.fail("As duas senhas não são iguais");
         }
         if let Some(folder) = &self.app_folder {
@@ -168,10 +168,10 @@ impl State {
         if !EXTENSIONS.iter().any(|known| path.extension().is_some_and(|extension| extension == *known)) {
             path.as_mut_os_string().push(".keepo");
         }
-        let password = Zeroizing::new(self.form.new.text.clone());
+        let password = Zeroizing::new(self.view.form.new.text.clone());
         let (target, options) = (path.clone(), self.default_options());
-        self.busy = true;
-        self.notice = None;
+        self.view.busy = true;
+        self.view.notice = None;
         let visit = self.visit;
         self.run(
             move || Session::load(Vault::create(&target, &password)?, options),
@@ -184,7 +184,7 @@ impl State {
                     }
                     return;
                 }
-                state.busy = false;
+                state.view.busy = false;
                 match result {
                     Ok(session) => {
                         state.path = path;
@@ -196,9 +196,9 @@ impl State {
                         // The vault exists already, even if the film of the door is cut short.
                         state.settings.remember(&state.path);
                         state.save_settings();
-                        state.busy = true;
-                        state.opening = Some(session);
-                        state.unlocking.create(state.form.new.text.chars().count());
+                        state.view.busy = true;
+                        state.view.opening = Some(session);
+                        state.view.unlocking.create(state.view.form.new.text.chars().count());
                         tx.wake_after(Duration::ZERO);
                     }
                     Err(Error::File(e)) if e.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -237,8 +237,8 @@ impl State {
     pub fn computer_locked(&mut self, tx: &mut Tx) {
         if self.session.is_some() {
             self.lock(tx);
-            self.unlocking = Unlocking::default();
-        } else if self.busy {
+            self.view.unlocking = Unlocking::default();
+        } else if self.view.busy {
             self.show(if self.screen == Screen::Create { Screen::Vaults } else { self.screen });
         }
     }
@@ -249,7 +249,7 @@ impl State {
         if self.picking && self.app_folder.is_some() {
             return;
         }
-        if self.settings.lock_on_minimize && (self.session.is_some() || self.busy) {
+        if self.settings.lock_on_minimize && (self.session.is_some() || self.view.busy) {
             self.computer_locked(tx);
             self.tell_after(if self.app_folder.is_some() {
                 "Cofre bloqueado ao sair do app"
@@ -300,12 +300,10 @@ impl State {
         self.remember_page();
         self.session = None;
         self.editor = Editor::default();
-        self.form = Form::default();
-        self.busy = false;
         tx.clear_secret_clipboard();
         self.show(Screen::Login);
         if !self.still.get() {
-            self.unlocking = Unlocking::closing();
+            self.view.unlocking = Unlocking::closing();
             tx.wake_after(Duration::ZERO);
         }
         tx.focus_when_shown("password", false);

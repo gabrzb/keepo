@@ -13,25 +13,25 @@ const TYPED: rune::tok::TextStyle = rune::tok::TextStyle::new(28.0, 400.0);
 pub fn view(state: &State) -> El {
     let (width, height) = layout::size();
     let compact = layout::compact();
-    let failed = state.login_failed && state.typed() == 0;
+    let failed = state.view.login_failed && state.typed() == 0;
     let wait = state.seconds_to_retry();
-    let wrong = if state.needs_key_file { "Senha ou arquivo-chave incorreto" } else { "Senha incorreta" };
+    let wrong = if state.view.needs_key_file { "Senha ou arquivo-chave incorreto" } else { "Senha incorreta" };
     let message = if wait > 0 {
         Some(format!("{wrong}. Espere {} para tentar de novo.", format::count(wait as usize, "segundo", "segundos")))
     } else {
         failed.then(|| format!("{wrong}. Tente de novo."))
     };
-    let foot = match (compact, state.needs_key_file) {
+    let foot = match (compact, state.view.needs_key_file) {
         (false, false) => 174.0,
         (false, true) => 226.0,
         (true, false) => 200.0,
         (true, true) => 260.0,
     };
     let lock = LoginLock::new(width, height, foot);
-    let pose = state.unlocking.pose();
+    let pose = state.view.unlocking.pose();
     let [up, down] = lock.parting(&pose);
     let mut scene = lock.view(&pose, failed).absolute(0.0, 0.0);
-    if state.opening.is_some() {
+    if state.view.opening.is_some() {
         scene = scene.on_press(|s: &mut State, tx: &mut Tx| {
             s.skip_unlocking(tx);
         });
@@ -68,7 +68,7 @@ pub fn view(state: &State) -> El {
 /// The field is the blade of the key itself, with each character under its pin.
 fn password(state: &State, lock: &LoginLock, turn: f32) -> Vec<El> {
     let ink = theme::text_on_pin();
-    let edit = &state.form.password;
+    let edit = &state.view.form.password;
     let revealed = edit.is_revealed();
     let size = if revealed { 20.0 } else { TYPED.size };
     let advance = size * if revealed { MONO } else { BULLET };
@@ -90,7 +90,7 @@ fn password(state: &State, lock: &LoginLock, turn: f32) -> Vec<El> {
         .opacity(ink_left)
         .opacity_motion(rune::Curve::Instant)
         .on_submit(|s: &mut State, tx: &mut Tx| s.submit(tx))
-        .on_edit(|s: &mut State| &mut s.form.password);
+        .on_edit(|s: &mut State| &mut s.view.form.password);
     let note = |key: &str, content: &str, x: f32| {
         row()
             .key(key)
@@ -106,7 +106,7 @@ fn password(state: &State, lock: &LoginLock, turn: f32) -> Vec<El> {
     if !layout::compact() {
         all.push(note("password-label", "Senha do cofre", 296.0));
     }
-    if state.typed() == 0 && state.opening.is_none() {
+    if state.typed() == 0 && state.view.opening.is_none() {
         all.push(note("password-hint", "Digite a senha", left + 8.0));
     }
     all
@@ -117,24 +117,28 @@ fn open_button(state: &State, lock: &LoginLock, width: f32, down: f32, waiting: 
         Tone::PrimaryOnIdentity,
         "open",
         None,
-        if state.busy || state.session.is_some() { "Abrindo" } else { "Abrir" },
+        if state.view.busy || state.session.is_some() { "Abrindo" } else { "Abrir" },
     );
     let open = if layout::compact() {
         open.absolute(16.0, lock.channel + 20.0 + down).size(width - 32.0, 52.0)
     } else {
         open.absolute(width - 112.0, lock.axis() - 28.0 + down).size(96.0, 56.0)
     };
-    if state.opening.is_some() { open.inert() } else { unless(state.busy || waiting, open, |s, tx| s.unlock(tx)) }
+    if state.view.opening.is_some() {
+        open.inert()
+    } else {
+        unless(state.view.busy || waiting, open, |s, tx| s.unlock(tx))
+    }
 }
 
 fn foot_view(state: &State, lock: &LoginLock, message: Option<String>, height: f32, down: f32) -> El {
     let compact = layout::compact();
-    let shown = state.form.password.is_revealed();
+    let shown = state.view.form.password.is_revealed();
     let (glyph, verb) = eye(shown);
     let mut buttons = [
         button(Tone::QuietOnIdentity, "reveal", Some(glyph), &format!("{verb} senha")).on_press(|s: &mut State| {
-            let on = !s.form.password.is_revealed();
-            s.form.reveal(on);
+            let on = !s.view.form.password.is_revealed();
+            s.view.form.reveal(on);
         }),
         button(Tone::QuietOnIdentity, "other", None, "Trocar de cofre")
             .on_press(|s: &mut State| s.show(Screen::Vaults)),
@@ -142,7 +146,7 @@ fn foot_view(state: &State, lock: &LoginLock, message: Option<String>, height: f
     if compact {
         buttons = buttons.map(|button| button.h(48.0).px(8.0).grow(1.0));
     }
-    let key_file = state.needs_key_file.then(|| {
+    let key_file = state.view.needs_key_file.then(|| {
         let name = state.key_file().map_or("Nenhum escolhido".into(), |path| format::short_path(&path));
         row()
             .key("key-file-row")

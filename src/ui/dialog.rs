@@ -43,10 +43,10 @@ pub enum Dialog {
 
 impl State {
     pub fn ask(&mut self, dialog: Dialog) {
-        self.form = Default::default();
-        self.notice = None;
-        self.menu = false;
-        self.dialog = Some(dialog);
+        self.view.form = Default::default();
+        self.view.notice = None;
+        self.view.menu = false;
+        self.view.dialog = Some(dialog);
     }
 
     pub fn ask_restore(&mut self, backup: PathBuf) {
@@ -64,7 +64,7 @@ impl State {
     /// With one column, an open entry takes the place of the list it came from.
     pub fn opened_alone(&self) -> bool {
         let listed = matches!(self.screen, Screen::Page(Page::All | Page::Kind(_)))
-            || self.screen == Screen::Page(Page::Home) && !self.search.text.is_empty();
+            || self.screen == Screen::Page(Page::Home) && !self.view.search.text.is_empty();
         layout::compact() && listed && self.session.as_ref().is_some_and(|session| session.open.is_some())
     }
 
@@ -86,8 +86,8 @@ impl State {
                     session.close_entry();
                 } else if session.selected.is_some() {
                     session.selected = None;
-                } else if !self.search.text.is_empty() {
-                    self.search = line();
+                } else if !self.view.search.text.is_empty() {
+                    self.view.search = line();
                 } else if page != Page::Home {
                     self.go(Screen::Page(Page::Home), tx);
                 } else {
@@ -119,10 +119,10 @@ impl State {
     }
 
     pub fn confirm(&mut self, tx: &mut Tx) {
-        if self.busy {
+        if self.view.busy {
             return;
         }
-        let Some(dialog) = self.dialog.take() else {
+        let Some(dialog) = self.view.dialog.take() else {
             return;
         };
         match dialog {
@@ -208,7 +208,7 @@ impl State {
     }
 
     fn save_folder(&mut self, dialog: Dialog, kind: Kind) {
-        let name = self.form.name.text.trim().to_string();
+        let name = self.view.form.name.text.trim().to_string();
         let editing = if let Dialog::RenameFolder(id, _) = dialog { Some(id) } else { None };
         let taken = self.session.as_ref().is_some_and(|session| {
             session.folders(kind).any(|(id, known)| Some(*id) != editing && format::fold(known) == format::fold(&name))
@@ -221,7 +221,7 @@ impl State {
             None
         };
         if let Some(problem) = problem {
-            self.dialog = Some(dialog);
+            self.view.dialog = Some(dialog);
             return self.fail(problem);
         }
         match editing.map_or_else(fresh_id, Ok) {
@@ -241,7 +241,7 @@ impl State {
     }
 
     pub fn move_selected(&mut self, folder: Option<Id>) {
-        self.dialog = None;
+        self.view.dialog = None;
         let Some(ids) = self.session.as_mut().and_then(|session| session.selected.take()) else {
             return;
         };
@@ -257,24 +257,24 @@ impl State {
     }
 
     fn change_password(&mut self) {
-        let problem = if self.form.new.text != self.form.repeat.text {
+        let problem = if self.view.form.new.text != self.view.form.repeat.text {
             Some("As senhas novas não são iguais")
-        } else if self.form.new.text.is_empty() {
+        } else if self.view.form.new.text.is_empty() {
             Some("Digite a senha nova")
         } else {
             None
         };
-        self.dialog = Some(Dialog::ChangePassword);
+        self.view.dialog = Some(Dialog::ChangePassword);
         if let Some(problem) = problem {
             return self.fail(problem);
         }
         let Some(session) = &self.session else { return };
         let vault = session.vault.clone();
         let owner = Arc::downgrade(&vault);
-        let current = Zeroizing::new(self.form.password.text.clone());
-        let new = Zeroizing::new(self.form.new.text.clone());
-        self.notice = None;
-        self.busy = true;
+        let current = Zeroizing::new(self.view.form.password.text.clone());
+        let new = Zeroizing::new(self.view.form.new.text.clone());
+        self.view.notice = None;
+        self.view.busy = true;
         self.run(
             move || locked(&vault).change_password(&current, &new),
             move |state, result, _| {
@@ -286,11 +286,11 @@ impl State {
                     };
                 };
                 session.changed |= result.is_ok();
-                state.busy = false;
+                state.view.busy = false;
                 match result {
                     Ok(()) => {
-                        state.dialog = None;
-                        state.form = Default::default();
+                        state.view.dialog = None;
+                        state.view.form = Default::default();
                         state.tell(CHANGED);
                     }
                     Err(e) => state.fail(e.to_string()),
@@ -300,15 +300,15 @@ impl State {
     }
 
     fn restore(&mut self, backup: PathBuf, needs_key_file: bool) {
-        let password = Zeroizing::new(self.form.password.text.clone());
+        let password = Zeroizing::new(self.view.form.password.text.clone());
         let path = self.path.clone();
-        let chosen = self.form.key_file.clone();
+        let chosen = self.view.form.key_file.clone();
         let Some(vault) = self.session.as_ref().map(|session| session.vault.clone()) else {
             return;
         };
-        self.dialog = Some(Dialog::Restore { backup: backup.clone(), needs_key_file });
-        self.notice = None;
-        self.busy = true;
+        self.view.dialog = Some(Dialog::Restore { backup: backup.clone(), needs_key_file });
+        self.view.notice = None;
+        self.view.busy = true;
         self.run(
             move || {
                 let mut vault = locked(&vault);
@@ -321,7 +321,7 @@ impl State {
             },
             move |state, result: Result<_, Error>, tx| {
                 if state.path == path {
-                    state.busy = false;
+                    state.view.busy = false;
                 }
                 match result {
                     Ok((kept, chosen)) => {
@@ -346,17 +346,17 @@ impl State {
     }
 
     fn delete_vault(&mut self) {
-        if self.form.name.text.trim() != format::vault_name(&self.path) {
-            self.dialog = Some(Dialog::DeleteVault);
+        if self.view.form.name.text.trim() != format::vault_name(&self.path) {
+            self.view.dialog = Some(Dialog::DeleteVault);
             return self.fail("O nome digitado é diferente do nome do cofre");
         }
         let Some(vault) = self.session.as_ref().map(|session| session.vault.clone()) else {
             return;
         };
         let path = self.path.clone();
-        self.dialog = Some(Dialog::DeleteVault);
-        self.notice = None;
-        self.busy = true;
+        self.view.dialog = Some(Dialog::DeleteVault);
+        self.view.notice = None;
+        self.view.busy = true;
         self.run(
             move || {
                 let mut vault = locked(&vault);
@@ -364,7 +364,7 @@ impl State {
             },
             move |state, result, tx| {
                 if state.path == path {
-                    state.busy = false;
+                    state.view.busy = false;
                 }
                 if let Err(e) = result {
                     return state.fail(format!("Não foi possível excluir o cofre. {e}"));
@@ -397,7 +397,7 @@ impl State {
         let Some(session) = &self.session else { return };
         let items = session.items.clone();
         let owner = Arc::downgrade(&session.vault);
-        self.busy = true;
+        self.view.busy = true;
         self.run(
             move || -> Result<(Plan, Strength), String> {
                 let mut bytes = Zeroizing::new(Vec::new());
@@ -416,7 +416,7 @@ impl State {
                 if state.same_session(&owner).is_none() {
                     return;
                 }
-                state.busy = false;
+                state.view.busy = false;
                 match result {
                     Ok((plan, strength)) => state.ask(Dialog::Import(plan, strength)),
                     Err(e) => state.fail(e),

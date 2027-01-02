@@ -10,7 +10,7 @@ use crate::ui::theme::{self, TITLE};
 use crate::ui::{format, icons, layout};
 
 pub fn view(state: &State, session: &Session) -> El {
-    let security = state.security_settings;
+    let security = state.view.security_settings;
     let list =
         col().key(if security { "security-list" } else { "list" }).w_full().h_full().scroll(ScrollSpec::default());
     let tabs = segmented(
@@ -19,7 +19,7 @@ pub fn view(state: &State, session: &Session) -> El {
         "Preferências",
         &[(false, "Aplicativo"), (true, "Segurança")],
         security,
-        |s, on| s.security_settings = on,
+        |s, on| s.view.security_settings = on,
     );
     let (left, right) = if security { (access(state, session), locks(state)) } else { (app(state), passwords(state)) };
     if layout::compact() {

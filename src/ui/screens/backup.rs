@@ -54,7 +54,7 @@ pub fn view(state: &State, session: &Session) -> El {
     let compact = layout::compact();
     let (width, height) = (layout::page_width(), layout::size().1);
     let has_copies = session.backups.as_ref().is_some_and(|all| !all.is_empty());
-    let search = search_field(Side::Secret, "Buscar por data", &state.search);
+    let search = search_field(Side::Secret, "Buscar por data", &state.view.search);
     let page = col().h_full();
     if compact {
         let room = height - layout::TOP_BAR;
@@ -116,7 +116,7 @@ fn progress(session: &Session) -> El {
 /// Each copy in the folder, the newest one in front.
 fn copies(state: &State, session: &Session, [width, least]: [f32; 2]) -> El {
     let (now, zone) = (Timestamp::now(), TimeZone::system());
-    let query = format::fold(state.search.text.trim());
+    let query = format::fold(state.view.search.text.trim());
     let mut backups: Vec<(&Backup, String)> = session
         .backups
         .iter()

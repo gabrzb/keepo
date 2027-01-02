@@ -53,7 +53,7 @@ impl App {
             self.poll();
             self.frame();
             let state = self.state();
-            if state.jobs.running == 0 && state.opening.is_none() && !state.unlocking.covers_page() {
+            if state.jobs.running == 0 && state.view.opening.is_none() && !state.view.unlocking.covers_page() {
                 return;
             }
             assert!(start.elapsed() < Duration::from_secs(30), "a job never finished");
@@ -74,7 +74,7 @@ impl App {
         self.type_into("password", PASSWORD);
         self.press(Key::Enter);
         let start = Instant::now();
-        while self.state().opening.is_none() {
+        while self.state().view.opening.is_none() {
             assert!(start.elapsed() < Duration::from_secs(30), "the vault never opened");
             self.poll();
             std::thread::sleep(Duration::from_millis(2));
@@ -108,7 +108,7 @@ impl App {
     }
 
     fn notice(&self) -> &str {
-        self.state().notice.as_ref().map_or("", |notice| &notice.text)
+        self.state().view.notice.as_ref().map_or("", |notice| &notice.text)
     }
 }
 
@@ -145,8 +145,8 @@ fn unlocks_by_typing_and_forgets_everything_on_lock() {
     app.type_into("password", OTHER);
     app.press(Key::Enter);
     app.settle();
-    assert!(app.state().session.is_none() && app.state().login_failed);
-    assert!(app.state().form.password.text.is_empty());
+    assert!(app.state().session.is_none() && app.state().view.login_failed);
+    assert!(app.state().view.form.password.text.is_empty());
 
     app.type_into("password", PASSWORD);
     app.press(Key::Enter);
@@ -214,9 +214,9 @@ fn unsaved_work_is_not_dropped_without_asking() {
     app.click("new");
     app.type_into("name", "Rascunho");
     app.click("page-Backup");
-    assert!(app.state().editor.active && app.state().dialog.is_some());
+    assert!(app.state().editor.active && app.state().view.dialog.is_some());
     app.press(Key::Escape);
-    assert!(app.state().editor.active && app.state().dialog.is_none());
+    assert!(app.state().editor.active && app.state().view.dialog.is_none());
     app.click("page-Backup");
     app.click("dialog-confirm");
     assert_eq!(app.state().screen, Screen::Page(Page::Backup));
@@ -362,9 +362,9 @@ fn changes_the_master_password_and_restores_an_old_backup() {
     };
     app.rt.update(|s, _| {
         s.ask(super::dialog::Dialog::ChangePassword);
-        s.form.password = TextEdit::new(PASSWORD).secure();
-        s.form.new = TextEdit::new(OTHER).secure();
-        s.form.repeat = TextEdit::new(OTHER).secure();
+        s.view.form.password = TextEdit::new(PASSWORD).secure();
+        s.view.form.new = TextEdit::new(OTHER).secure();
+        s.view.form.repeat = TextEdit::new(OTHER).secure();
     });
     app.frame();
     app.click("dialog-confirm");
@@ -374,7 +374,7 @@ fn changes_the_master_password_and_restores_an_old_backup() {
 
     app.rt.update(move |s, _| {
         s.ask_restore(backup);
-        s.form.password = TextEdit::new(PASSWORD).secure();
+        s.view.form.password = TextEdit::new(PASSWORD).secure();
     });
     app.frame();
     app.click("dialog-confirm");
@@ -389,15 +389,15 @@ fn a_password_changed_after_the_vault_locks_leaves_the_login_alone() {
     let mut app = App::open(demo::items());
     app.rt.update(|s, tx| {
         s.ask(Dialog::ChangePassword);
-        s.form.password = TextEdit::new(PASSWORD).secure();
-        s.form.new = TextEdit::new(OTHER).secure();
-        s.form.repeat = TextEdit::new(OTHER).secure();
+        s.view.form.password = TextEdit::new(PASSWORD).secure();
+        s.view.form.new = TextEdit::new(OTHER).secure();
+        s.view.form.repeat = TextEdit::new(OTHER).secure();
         s.confirm(tx);
         s.computer_locked(tx);
-        s.form.password = TextEdit::new("já digitada").secure();
+        s.view.form.password = TextEdit::new("já digitada").secure();
     });
     app.settle();
-    assert_eq!(app.state().form.password.text, "já digitada");
+    assert_eq!(app.state().view.form.password.text, "já digitada");
     assert!(app.notice().contains("Senha do cofre trocada"), "{}", app.notice());
 }
 
@@ -420,7 +420,7 @@ fn deleting_a_vault_asks_for_its_name_and_forgets_it() {
     let delete = |app: &mut App, name: &'static str| {
         app.rt.update(move |s, _| {
             s.ask(Dialog::DeleteVault);
-            s.form.name = TextEdit::new(name);
+            s.view.form.name = TextEdit::new(name);
         });
         app.frame();
         app.click("dialog-confirm");
@@ -429,7 +429,7 @@ fn deleting_a_vault_asks_for_its_name_and_forgets_it() {
     delete(&mut app, "Outro");
     assert!(path.exists() && app.state().session.is_some());
     delete(&mut app, "Casa Aroeira");
-    assert!(!path.exists() && app.state().session.is_none() && !app.state().busy);
+    assert!(!path.exists() && app.state().session.is_none() && !app.state().view.busy);
     assert_eq!(app.state().screen, Screen::Vaults);
     assert!(app.state().settings.vaults.is_empty());
 }
@@ -538,7 +538,7 @@ fn a_new_vault_needs_a_strong_password_typed_twice() {
     let target = app.dir.0.join("nova");
     let _ = Vault::create_with(&app.dir.0.join("outro.keepo"), PASSWORD, LIGHT).unwrap();
     app.rt.update(move |s, _| {
-        s.form.new = TextEdit::new(PASSWORD).secure();
+        s.view.form.new = TextEdit::new(PASSWORD).secure();
         s.create_at(target);
     });
     app.settle();
@@ -651,7 +651,7 @@ fn a_draft_with_no_vault_to_go_to_waits_for_the_next_unlock() {
     app.rt.update(|s, _| s.last_activity = Timestamp::now() - SignedDuration::from_mins(5));
     app.settle();
     assert!(app.state().session.is_none());
-    assert!(app.state().notice.as_ref().unwrap().error, "{}", app.notice());
+    assert!(app.state().view.notice.as_ref().unwrap().error, "{}", app.notice());
     assert!(app.notice().starts_with("O rascunho ainda não foi salvo"), "{}", app.notice());
 
     fs::rename(&unplugged, &path).unwrap();
@@ -705,7 +705,7 @@ fn leaving_while_a_vault_opens_drops_the_result() {
     app.frame();
     app.click("other");
     app.settle();
-    assert!(app.state().session.is_none() && !app.state().busy);
+    assert!(app.state().session.is_none() && !app.state().view.busy);
     assert_eq!(app.state().screen, Screen::Vaults);
 }
 
@@ -759,7 +759,7 @@ fn typing_slides_the_key_in_and_reduced_motion_puts_it_in_place() {
         }
         app.type_into("password", "a");
         app.poll();
-        let key = app.state().unlocking.pose().key;
+        let key = app.state().view.unlocking.pose().key;
         assert!(key > 0.0 && (key == 1.0) == reduced, "{key}");
     }
 }
@@ -772,11 +772,11 @@ fn the_right_password_turns_the_lock_before_the_vault_shows() {
     for _ in 0..25 {
         app.poll();
     }
-    assert!(app.state().unlocking.pose().turn > 0.3);
+    assert!(app.state().view.unlocking.pose().turn > 0.3);
     assert_eq!(app.state().screen, Screen::Login);
     app.settle();
     assert_eq!(app.state().screen, Screen::Page(Page::Home));
-    assert!(app.state().unlocking.arriving() > 0.0, "the big key is still on its way");
+    assert!(app.state().view.unlocking.arriving() > 0.0, "the big key is still on its way");
 
     app.click("lock");
     still(&mut app);
@@ -796,7 +796,7 @@ fn a_click_or_a_key_skips_the_unlocking() {
     app.frame();
     app.click("lock-scene");
     assert_eq!(app.state().screen, Screen::Page(Page::Home));
-    assert!(!app.state().unlocking.covers_page());
+    assert!(!app.state().view.unlocking.covers_page());
 
     app.click("lock");
     app.unlock_until_it_turns();
@@ -804,7 +804,7 @@ fn a_click_or_a_key_skips_the_unlocking() {
         app.poll();
     }
     app.frame();
-    assert!(app.state().unlocking.covers_page());
+    assert!(app.state().view.unlocking.covers_page());
     app.rt.update(|s, tx| {
         assert!(s.skip_unlocking(tx) && !s.skip_unlocking(tx), "later keys reach the page");
     });
@@ -818,12 +818,12 @@ fn a_vault_never_opens_after_the_computer_locks() {
     app.click("lock");
     app.type_into("password", PASSWORD);
     app.press(Key::Enter);
-    assert!(app.state().busy && app.state().session.is_none());
+    assert!(app.state().view.busy && app.state().session.is_none());
     app.rt.update(|s, tx| s.computer_locked(tx));
     app.settle();
-    assert!(app.state().session.is_none() && !app.state().busy);
+    assert!(app.state().session.is_none() && !app.state().view.busy);
     assert_eq!(app.state().screen, Screen::Login);
-    assert!(app.state().form.password.text.is_empty());
+    assert!(app.state().view.form.password.text.is_empty());
 
     app.unlock_until_it_turns();
     app.rt.update(|s, tx| s.computer_locked(tx));
@@ -834,7 +834,7 @@ fn a_vault_never_opens_after_the_computer_locks() {
     let created = target.clone();
     app.rt.update(move |s, tx| {
         s.show(Screen::Create);
-        s.form.new = TextEdit::new(PASSWORD).secure();
+        s.view.form.new = TextEdit::new(PASSWORD).secure();
         s.create_at(created);
         s.computer_locked(tx);
     });
@@ -852,7 +852,7 @@ fn leaving_while_the_lock_turns_forgets_the_vault() {
     app.frame();
     app.click("other");
     app.settle();
-    assert!(app.state().session.is_none() && !app.state().busy);
+    assert!(app.state().session.is_none() && !app.state().view.busy);
     assert_eq!(app.state().screen, Screen::Vaults);
 }
 
@@ -1111,11 +1111,11 @@ fn a_key_file_guards_the_vault_until_it_is_dropped() {
         let key = key.clone();
         app.rt.update(move |s, _| {
             s.ask(if on { Dialog::AddKeyFile } else { Dialog::RemoveKeyFile });
-            s.form.password = TextEdit::new(password).secure();
+            s.view.form.password = TextEdit::new(password).secure();
             if on { s.add_key_file(key) } else { s.remove_key_file() }
         });
         app.settle();
-        (app.state().dialog.is_some(), app.state().session.as_ref().unwrap().has_key_file, key_exists(app))
+        (app.state().view.dialog.is_some(), app.state().session.as_ref().unwrap().has_key_file, key_exists(app))
     };
     fn key_exists(app: &App) -> bool {
         app.dir.0.join("casa.key").exists()
@@ -1137,8 +1137,8 @@ fn a_key_file_guards_the_vault_until_it_is_dropped() {
     assert!(app.notice().starts_with("Arquivo-chave indisponível"), "{}", app.notice());
     let chosen = moved.clone();
     app.rt.update(move |s, tx| {
-        s.form.password.clear();
-        s.form.key_file = Some(chosen);
+        s.view.form.password.clear();
+        s.view.form.key_file = Some(chosen);
         tx.animated();
     });
     app.frame();
@@ -1346,9 +1346,9 @@ fn without_file_paths_a_vault_is_created_copied_out_and_brought_back() {
     app.rt.update(move |s, tx| {
         s.app_folder = Some(folder);
         s.show(Screen::Create);
-        s.form.name = TextEdit::new("Casa");
-        s.form.new = TextEdit::new(PASSWORD).secure();
-        s.form.repeat = TextEdit::new(PASSWORD).secure();
+        s.view.form.name = TextEdit::new("Casa");
+        s.view.form.new = TextEdit::new(PASSWORD).secure();
+        s.view.form.repeat = TextEdit::new(PASSWORD).secure();
         s.create(tx);
     });
     app.settle();
@@ -1383,7 +1383,7 @@ fn without_file_paths_a_vault_is_created_copied_out_and_brought_back() {
     let folder = phone.clone();
     app.rt.update(move |s, _| s.bring_vault(junk, folder));
     app.settle();
-    assert!(app.state().notice.as_ref().unwrap().error);
+    assert!(app.state().view.notice.as_ref().unwrap().error);
     assert_eq!(fs::read_dir(&phone).unwrap().count(), 2);
 }
 
@@ -1425,7 +1425,7 @@ fn on_a_phone_every_control_fits_and_back_leads_home() {
         app.click("ignore");
         assert!(app.state().session.as_ref().unwrap().entry(&[7; 16]).unwrap().ignored);
         app.rt.update(|s, tx| s.go(Screen::Page(Page::Preferences), tx));
-        app.rt.update(|s, _| s.security_settings = true);
+        app.rt.update(|s, _| s.view.security_settings = true);
         app.frame();
         for shown in app.rt.elements() {
             if matches!(shown.role, "button" | "radio" | "switch") {
@@ -1435,7 +1435,7 @@ fn on_a_phone_every_control_fits_and_back_leads_home() {
         }
         app.click("menu");
         app.click("page-Senhas");
-        assert!(!app.state().menu);
+        assert!(!app.state().view.menu);
         let id = app.state().session.as_ref().unwrap().items[0].0;
         app.rt.update(move |s, _| s.session.as_mut().unwrap().open_entry(id, false));
         app.frame();
@@ -1507,9 +1507,9 @@ fn pages_worth_explaining_open_what_there_is_to_know() {
                 app.rt.update(move |s, tx| s.go(Screen::Page(page), tx));
                 app.frame();
                 app.click("info");
-                assert!(matches!(app.state().dialog, Some(Dialog::Info)), "{page:?} {size:?}");
+                assert!(matches!(app.state().view.dialog, Some(Dialog::Info)), "{page:?} {size:?}");
                 app.click("dialog-cancel");
-                assert!(app.state().dialog.is_none());
+                assert!(app.state().view.dialog.is_none());
             }
             for page in [Page::All, Page::Kind(Kind::Password), Page::Preferences] {
                 app.rt.update(move |s, tx| s.go(Screen::Page(page), tx));

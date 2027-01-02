@@ -125,7 +125,7 @@ pub fn view(state: &State, session: &Session, kind: Option<Kind>) -> El {
         Some(_) => "nas",
     };
     let hint = format::search_hint(within, kind, total);
-    let search = search_field(Side::Identity, &hint, &state.search);
+    let search = search_field(Side::Identity, &hint, &state.view.search);
     let selecting = session.selected.is_some();
     let frame = |actions: Vec<El>, content: El| {
         if !layout::compact() {
@@ -142,16 +142,16 @@ pub fn view(state: &State, session: &Session, kind: Option<Kind>) -> El {
     if total == 0 && kind.is_none_or(|kind| session.folders(kind).next().is_none()) {
         return frame(kind.map(new_folder).into_iter().collect(), plain_area(nothing_yet(state, kind)));
     }
-    let entries = found(session, kind, &state.search.text, state.settings.order);
-    if entries.is_empty() && !state.search.text.is_empty() {
+    let entries = found(session, kind, &state.view.search.text, state.settings.order);
+    if entries.is_empty() && !state.view.search.text.is_empty() {
         let clear =
-            button(Tone::QuietOnSecret, "clear", None, "Limpar busca").on_press(|s: &mut State| s.search = line());
+            button(Tone::QuietOnSecret, "clear", None, "Limpar busca").on_press(|s: &mut State| s.view.search = line());
         let nothing = empty(&icons::MAGNIFYING_GLASS, theme::pin_setting(), "Nada achado", [clear]);
         return frame(toolbar(state, session, kind), plain_area(nothing));
     }
     let open = session.open.and_then(|id| Some((id, session.entry(&id)?)));
     let rows = match kind {
-        Some(kind) if state.search.text.is_empty() => by_folder(session, kind, &entries),
+        Some(kind) if state.view.search.text.is_empty() => by_folder(session, kind, &entries),
         _ => plain(&entries),
     };
     let dark = el().absolute(0.0, 0.0).w(list_width()).h_full().fill(theme::surface_identity());
@@ -178,8 +178,8 @@ fn quiet() -> Tone {
 }
 
 pub fn import_button(tone: Tone, state: &State) -> El {
-    let import = button(tone, "import", None, if state.busy { "Lendo" } else { "Importar CSV" });
-    unless(state.busy, import, |s, tx| s.choose_csv(tx))
+    let import = button(tone, "import", None, if state.view.busy { "Lendo" } else { "Importar CSV" });
+    unless(state.view.busy, import, |s, tx| s.choose_csv(tx))
 }
 
 fn toolbar(state: &State, session: &Session, kind: Option<Kind>) -> Vec<El> {
@@ -388,8 +388,8 @@ fn folder(session: &Session, id: Option<Id>, name: &str, count: usize, warned: u
             .child(slim(icon_button("rename", &icons::PENCIL_SIMPLE, &format!("Renomear {name}"), muted)).on_press(
                 move |s: &mut State, tx: &mut Tx| {
                     s.ask(Dialog::RenameFolder(id, kind));
-                    s.form.name = rune::TextEdit::new(old.as_str());
-                    s.form.name.set_single_line(true);
+                    s.view.form.name = rune::TextEdit::new(old.as_str());
+                    s.view.form.name.set_single_line(true);
                     tx.focus_when_shown("dialog-name", false);
                 },
             ))
@@ -506,7 +506,7 @@ fn entry_row(state: &State, session: &Session, id: Id, entry: &Entry, order: usi
     });
     let mut holder = el().absolute(0.0, 0.0).w_full().h(row_height());
     if !state.still.get() {
-        let arriving = state.search.content_revision() == line().content_revision();
+        let arriving = state.view.search.content_revision() == line().content_revision();
         let slide = Curve::tween(0.24, Easing::EASE_OUT);
         holder = holder
             .key("pin-holder")

@@ -13,7 +13,7 @@ pub fn view(state: &State) -> El {
     if layout::compact() {
         return phone(state);
     }
-    match state.unlocking.door() {
+    match state.view.unlocking.door() {
         Some((door, typed)) => el()
             .key("film")
             .w_full()
@@ -57,10 +57,10 @@ fn warning() -> El {
 }
 
 fn phone(state: &State) -> El {
-    let form = &state.form;
+    let form = &state.view.form;
     let side = Side::Identity;
-    let create = button(Tone::PrimaryOnIdentity, "save", None, if state.busy { "Criando" } else { "Criar cofre" });
-    let create = unless(state.busy, create, |s, tx| s.create(tx));
+    let create = button(Tone::PrimaryOnIdentity, "save", None, if state.view.busy { "Criando" } else { "Criar cofre" });
+    let create = unless(state.view.busy, create, |s, tx| s.create(tx));
     col()
         .key("create-side")
         .w_full()
@@ -76,22 +76,22 @@ fn phone(state: &State) -> El {
         .child(labeled(
             side,
             "Nome do cofre",
-            field(side, "name", None, "Nome do cofre", "Casa", &form.name, |s| &mut s.form.name),
+            field(side, "name", None, "Nome do cofre", "Casa", &form.name, |s| &mut s.view.form.name),
         ))
         .child(labeled(
             side,
             "Senha do cofre",
-            field(side, "new", None, "Senha do cofre", "", &form.new, |s| &mut s.form.new),
+            field(side, "new", None, "Senha do cofre", "", &form.new, |s| &mut s.view.form.new),
         ))
         .child(password_rules(side, &form.new.text))
         .child(labeled(
             side,
             "Digite a senha de novo",
-            field(side, "repeat", None, "Digite a senha de novo", "", &form.repeat, |s| &mut s.form.repeat),
+            field(side, "repeat", None, "Digite a senha de novo", "", &form.repeat, |s| &mut s.view.form.repeat),
         ))
         .child(labeled_switch(side, "reveal", "Mostrar senha", side.ink(), form.new.is_revealed(), |s, _| {
-            let on = !s.form.new.is_revealed();
-            s.form.reveal(on);
+            let on = !s.view.form.new.is_revealed();
+            s.view.form.reveal(on);
         }))
         .child(row().gap(12.0).pt(8.0).child(create).child(
             button(Tone::QuietOnIdentity, "back", None, "Voltar").on_press(|s: &mut State| s.show(Screen::Vaults)),

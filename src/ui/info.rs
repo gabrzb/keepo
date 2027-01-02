@@ -14,7 +14,7 @@ pub fn about(state: &State) -> Option<(&'static str, String)> {
     }
     let days = format!("Um registro excluído fica aqui por {TRASH_DAYS} dias e depois some de vez.");
     Some(match page {
-        Page::Home if state.search.text.is_empty() => (
+        Page::Home if state.view.search.text.is_empty() => (
             "Geral",
             "Cada pino é um registro. Os que estão fora da linha são senhas com aviso.\n\
              Os últimos registros usados aparecem embaixo até o cofre ser bloqueado."

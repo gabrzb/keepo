@@ -71,7 +71,7 @@ fn desktop(state: &State, session: &Session) -> El {
         .key("lock")
         .size(width, height)
         .child(el().absolute(0.0, line).size(width, height - line).fill(theme::surface_identity()))
-        .child(lock.view([width, height], &pins(&entries), state.unlocking.arriving() * width).absolute(0.0, 0.0))
+        .child(lock.view([width, height], &pins(&entries), state.view.unlocking.arriving() * width).absolute(0.0, 0.0))
         .child(
             row()
                 .absolute(0.0, 0.0)
@@ -92,7 +92,7 @@ fn desktop(state: &State, session: &Session) -> El {
                 .absolute(lock.center(k) - step / 2.0 + 2.0, CEILING - 70.0)
                 .size(step - 4.0, 62.0)
                 .justify_end()
-                .opacity(state.unlocking.name(k))
+                .opacity(state.view.unlocking.name(k))
                 .opacity_motion(rune::Curve::Instant)
                 .child(line(entry.name.clone(), theme::text_on_secret()).wrap().max_lines(2))
                 .children(problem.map(|problem| line(format::brief(problem).into(), theme::text_on_secret_muted()))),
@@ -133,7 +133,7 @@ fn phone(state: &State, session: &Session) -> El {
         .size(width, height)
         .child(el().absolute(0.0, end).size(width, height - end).fill(theme::surface_identity()))
         .child(el().absolute(78.0, TOP).size(width - 78.0, end - TOP).fill(theme::surface_identity()))
-        .child(lock.view([width, height], &pins(&entries), state.unlocking.arriving() * height).absolute(0.0, 0.0))
+        .child(lock.view([width, height], &pins(&entries), state.view.unlocking.arriving() * height).absolute(0.0, 0.0))
         .child(search(state, session).absolute(16.0, 12.0).w(width - 32.0).h(44.0))
         .child(summary(state, session).absolute(16.0, 66.0).w(width - 32.0));
     for (k, (entry, problem)) in entries.iter().enumerate() {
@@ -146,7 +146,7 @@ fn phone(state: &State, session: &Session) -> El {
                 .size(width - 100.0 - left, 40.0)
                 .gap(8.0)
                 .center_y()
-                .opacity(state.unlocking.name(k))
+                .opacity(state.view.unlocking.name(k))
                 .opacity_motion(rune::Curve::Instant)
                 .child(text(entry.name.clone()).font(BODY).color(ink).truncate().grow(1.0).min_w(0.0))
                 .children(problem.map(|problem| text(format::brief(problem)).font(BODY).color(ink))),
@@ -159,7 +159,7 @@ fn phone(state: &State, session: &Session) -> El {
 }
 
 fn search(state: &State, session: &Session) -> El {
-    search_field(Side::Secret, &format::search_hint("nos", None, session.total(None)), &state.search)
+    search_field(Side::Secret, &format::search_hint("nos", None, session.total(None)), &state.view.search)
 }
 
 fn summary(state: &State, session: &Session) -> El {

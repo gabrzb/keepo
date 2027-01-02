@@ -42,26 +42,16 @@ pub struct State {
     /// Set only on Android: vaults live there, because its file windows give no paths.
     pub app_folder: Option<PathBuf>,
     pub screen: Screen,
+    pub view: View,
     pub path: PathBuf,
     pub session: Option<Session>,
-    pub form: Form,
     pub editor: Editor,
-    pub dialog: Option<Dialog>,
-    /// The pages, over the current one when there is no room for the sidebar.
-    pub menu: bool,
-    /// The preferences show the tab of the security settings.
-    pub security_settings: bool,
     /// Known vaults whose file was not there when the list of vaults last appeared.
     pub missing: HashSet<PathBuf>,
     /// A file window is open.
     pub picking: bool,
-    pub search: TextEdit,
-    pub notice: Option<Notice>,
-    pub busy: bool,
     /// Grows with each screen shown, so a late answer knows it is no longer wanted.
     pub visit: u64,
-    pub login_failed: bool,
-    pub needs_key_file: bool,
     pub failures: u32,
     pub retry_at: Timestamp,
     pub last_activity: Timestamp,
@@ -71,10 +61,43 @@ pub struct State {
     /// Zoom of the last frame: Rune reports the window size already divided by it.
     pub zoom: Cell<f32>,
     pub still: Cell<bool>,
-    pub opening: Option<Session>,
-    pub unlocking: Unlocking,
     /// Drafts that did not fit in their vault when it locked. Only that vault can read them.
     pub sealed_drafts: Vec<(Id, Vec<u8>)>,
+}
+
+/// What belongs to the screen in sight, and starts over with each one.
+pub struct View {
+    pub form: Form,
+    pub dialog: Option<Dialog>,
+    /// The pages, over the current one when there is no room for the sidebar.
+    pub menu: bool,
+    /// The preferences show the tab of the security settings.
+    pub security_settings: bool,
+    pub search: TextEdit,
+    pub notice: Option<Notice>,
+    pub busy: bool,
+    pub login_failed: bool,
+    pub needs_key_file: bool,
+    pub opening: Option<Session>,
+    pub unlocking: Unlocking,
+}
+
+impl Default for View {
+    fn default() -> Self {
+        View {
+            form: Form::default(),
+            dialog: None,
+            menu: false,
+            security_settings: false,
+            search: line(),
+            notice: None,
+            busy: false,
+            login_failed: false,
+            needs_key_file: false,
+            opening: None,
+            unlocking: Unlocking::default(),
+        }
+    }
 }
 
 pub struct Form {
@@ -113,21 +136,13 @@ impl Default for State {
             settings_path: None,
             app_folder: None,
             screen: Screen::Vaults,
+            view: View::default(),
             path: PathBuf::new(),
             session: None,
-            form: Form::default(),
             editor: Editor::default(),
-            dialog: None,
-            menu: false,
-            security_settings: false,
             missing: HashSet::new(),
             picking: false,
-            search: line(),
-            notice: None,
-            busy: false,
             visit: 0,
-            login_failed: false,
-            needs_key_file: false,
             failures: 0,
             retry_at: Timestamp::UNIX_EPOCH,
             last_activity: Timestamp::now(),
@@ -136,8 +151,6 @@ impl Default for State {
             jobs: Jobs::default(),
             zoom: Cell::new(1.0),
             still: Cell::new(false),
-            opening: None,
-            unlocking: Unlocking::default(),
             sealed_drafts: Vec::new(),
         }
     }
@@ -190,41 +203,32 @@ impl State {
     }
 
     pub fn tell(&mut self, text: impl Into<String>) {
-        self.notice = Some(Notice { text: text.into(), error: false });
+        self.view.notice = Some(Notice { text: text.into(), error: false });
     }
 
     pub fn fail(&mut self, text: impl Into<String>) {
-        self.notice = Some(Notice { text: text.into(), error: true });
+        self.view.notice = Some(Notice { text: text.into(), error: true });
     }
 
     /// For what happens while an error may still be in sight, which must not hide it.
     pub fn tell_after(&mut self, text: impl Into<String>) {
-        if !self.notice.as_ref().is_some_and(|notice| notice.error) {
+        if !self.view.notice.as_ref().is_some_and(|notice| notice.error) {
             self.tell(text);
         }
     }
 
     pub fn fail_after(&mut self, text: String) {
-        match &mut self.notice {
+        match &mut self.view.notice {
             Some(notice) if notice.error => notice.text = format!("{}\n{text}", notice.text),
             _ => self.fail(text),
         }
     }
 
     pub fn show(&mut self, screen: Screen) {
-        self.busy = false;
         self.visit += 1;
-        self.opening = None;
-        self.unlocking = Unlocking::default();
         self.screen = screen;
-        self.form = Form::default();
-        self.dialog = None;
-        self.menu = false;
-        self.security_settings = false;
-        self.notice = None;
-        self.login_failed = false;
+        self.view = View::default();
         self.refresh_login();
-        self.search = line();
         if let Some(session) = &mut self.session {
             session.close_entry();
             session.selected = None;
@@ -245,7 +249,7 @@ impl State {
     }
 
     pub fn refresh_login(&mut self) {
-        self.needs_key_file = self.screen == Screen::Login && Vault::needs_key_file(&self.path).unwrap_or(false);
+        self.view.needs_key_file = self.screen == Screen::Login && Vault::needs_key_file(&self.path).unwrap_or(false);
     }
 
     pub fn choose_vault(&mut self, path: &Path, tx: &mut Tx) {
@@ -254,7 +258,7 @@ impl State {
         let from_vaults = !layout::compact() && self.screen == Screen::Vaults && !self.still.get();
         self.show(Screen::Login);
         if from_vaults {
-            self.unlocking = Unlocking::arriving_from_vaults();
+            self.view.unlocking = Unlocking::arriving_from_vaults();
             tx.wake_after(Duration::ZERO);
         }
         tx.focus("password", false);
@@ -388,7 +392,7 @@ impl State {
 
 impl State {
     pub fn submit(&mut self, tx: &mut Tx) {
-        if self.dialog.is_some() {
+        if self.view.dialog.is_some() {
             return self.confirm(tx);
         }
         match self.screen {

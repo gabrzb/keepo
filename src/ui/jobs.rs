@@ -35,7 +35,7 @@ impl State {
             let _ = sender.send(Box::new(move |state, tx| match result {
                 Ok(value) => done(state, value, tx),
                 Err(_) => {
-                    state.busy = false;
+                    state.view.busy = false;
                     state.fail("Algo deu errado e a ação foi interrompida");
                 }
             }));

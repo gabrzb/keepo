@@ -21,14 +21,14 @@ const REASON_WIDTH: f32 = 211.0;
 pub fn view(state: &State, session: &Session) -> El {
     let total = session.total(Some(Kind::Password));
     let hint = format::search_hint("nas", Some(Kind::Password), total);
-    let search = search_field(Side::Identity, &hint, &state.search);
-    let found: Vec<_> = entries::found(session, Some(Kind::Password), &state.search.text, state.settings.order)
+    let search = search_field(Side::Identity, &hint, &state.view.search);
+    let found: Vec<_> = entries::found(session, Some(Kind::Password), &state.view.search.text, state.settings.order)
         .into_iter()
         .filter(|(id, _)| session.problems.contains_key(*id))
         .map(|(id, entry)| (*id, entry))
         .collect();
     let content = if found.is_empty() {
-        plain_area(if state.search.text.is_empty() {
+        plain_area(if state.view.search.text.is_empty() {
             empty(&icons::SHIELD, theme::pin_note(), "Tudo na linha", [])
         } else {
             empty(&icons::MAGNIFYING_GLASS, theme::pin_setting(), "Nada achado", [])
