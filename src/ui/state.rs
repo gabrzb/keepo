@@ -183,6 +183,12 @@ impl State {
         }
     }
 
+    /// Changes the preferences and keeps them.
+    pub fn set(&mut self, change: impl FnOnce(&mut Settings)) {
+        change(&mut self.settings);
+        self.save_settings();
+    }
+
     pub fn tell(&mut self, text: impl Into<String>) {
         self.notice = Some(Notice { text: text.into(), error: false });
     }

@@ -119,8 +119,9 @@ fn phone_search(search: El) -> El {
     el().px(16.0).pt(8.0).pb(8.0).fill(theme::surface_identity()).child(search.w_full().h(44.0))
 }
 
-/// An underlined setting. `wide` controls go under their label on a phone.
-fn setting_line(side: Side, label: &str, wide: bool, control: El) -> El {
+/// An underlined setting, whose control takes the same label. `wide` controls go under their label on a phone.
+fn setting_line(side: Side, label: &str, wide: bool, control: impl FnOnce(&str) -> El) -> El {
+    let control = control(label);
     let compact = layout::compact();
     let name = text(label).font(BODY).color(side.ink()).a11y_hidden();
     let line = if wide && compact {
