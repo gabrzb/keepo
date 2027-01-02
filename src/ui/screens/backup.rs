@@ -4,12 +4,12 @@ use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use rune::{Color, Curve, Easing, El, ScrollSpec, Tx, canvas, col, el, row, text};
 
-use super::{empty, plain_area, title_bar};
+use super::{bottom_bar, empty, plain_area, title_bar};
 use crate::core::vault::backup::{Backup, State as Copy};
 use crate::core::vault::retention::Keep;
 use crate::ui::components::pen::{Pen, rounded};
 use crate::ui::components::{
-    Frame, Place, Side, Tone, button, corridor, disabled, info_button, places, search_field, segmented, stepper, switch,
+    Frame, Place, Side, Tone, button, corridor, info_button, places, search_field, segmented, stepper, switch, unless,
 };
 use crate::ui::screens::opened::VALUE;
 use crate::ui::session::{BACKUP_CELLS, Session};
@@ -32,11 +32,7 @@ pub fn view(state: &State, session: &Session) -> El {
             Some(&icons::ARCHIVE),
             if session.backing_up { "Gravando" } else { "Salvar uma cópia" },
         );
-        let save = if session.backing_up {
-            disabled(save)
-        } else {
-            save.on_press(|s: &mut State, tx: &mut Tx| s.choose_copy_place(tx))
-        };
+        let save = unless(session.backing_up, save, |s, tx| s.choose_copy_place(tx));
         return col().h_full().child(title_bar(el(), Vec::new())).child(plain_area(empty(
             &icons::ARCHIVE,
             theme::pin_setting(),
@@ -58,7 +54,7 @@ pub fn view(state: &State, session: &Session) -> El {
     let compact = layout::compact();
     let (width, height) = (layout::page_width(), layout::size().1);
     let has_copies = session.backups.as_ref().is_some_and(|all| !all.is_empty());
-    let search = search_field(Side::Secret, "Buscar por data", &state.search);
+    let search = search_field(Side::Secret, "Buscar por data", &state.view.search);
     let page = col().h_full();
     if compact {
         let room = height - layout::TOP_BAR;
@@ -70,7 +66,7 @@ pub fn view(state: &State, session: &Session) -> El {
         }
         let search = el().px(16.0).pt(12.0).pb(12.0).child(search.w_full().h(44.0));
         let make = back_up_button(Tone::PrimaryOnIdentity, session).h(52.0).grow(1.0);
-        let foot = row().h(layout::BOTTOM_BAR).px(16.0).center_y().fill(theme::surface_identity()).child(make);
+        let foot = bottom_bar("backup-actions", [make]).fill(theme::surface_identity());
         let least = room - 68.0 - layout::BOTTOM_BAR - 200.0;
         return page
             .child(list.child(search).child(copies(state, session, [width, least])).child(settings))
@@ -96,7 +92,7 @@ pub fn view(state: &State, session: &Session) -> El {
 fn back_up_button(tone: Tone, session: &Session) -> El {
     let make =
         button(tone, "backup", Some(&icons::ARCHIVE), if session.backing_up { "Gravando" } else { "Fazer backup" });
-    if session.backing_up { disabled(make) } else { make.on_press(|s: &mut State| s.back_up(false)) }
+    unless(session.backing_up, make, |s, _| s.back_up(false))
 }
 
 /// How much of the running backup is written, on the edge of the settings.
@@ -120,7 +116,7 @@ fn progress(session: &Session) -> El {
 /// Each copy in the folder, the newest one in front.
 fn copies(state: &State, session: &Session, [width, least]: [f32; 2]) -> El {
     let (now, zone) = (Timestamp::now(), TimeZone::system());
-    let query = format::fold(state.search.text.trim());
+    let query = format::fold(state.view.search.text.trim());
     let mut backups: Vec<(&Backup, String)> = session
         .backups
         .iter()

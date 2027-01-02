@@ -60,5 +60,5 @@ pub fn labeled(side: Side, label: &str, control: El) -> El {
 }
 
 pub fn search_field(side: Side, hint: &str, edit: &TextEdit) -> El {
-    field(side, "search", Some(&icons::MAGNIFYING_GLASS), hint, hint, edit, |s| &mut s.search)
+    field(side, "search", Some(&icons::MAGNIFYING_GLASS), hint, hint, edit, |s| &mut s.view.search)
 }

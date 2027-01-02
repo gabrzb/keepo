@@ -585,17 +585,7 @@ mod tests {
     /// What the fixtures hold, in id order.
     fn written_by_0_1_0() -> Vec<(Id, Item)> {
         let text = |s: &str| Zeroizing::new(s.to_owned());
-        let entry = |name: &str, content| Entry {
-            name: name.into(),
-            folder: None,
-            created: 1_790_000_000,
-            updated: 1_790_000_100,
-            content,
-            ignored: false,
-            history: Vec::new(),
-            deleted: None,
-            password_set: None,
-        };
+        let entry = |name: &str, content| Entry { updated: 1_790_000_100, ..Entry::new(name, content, 1_790_000_000) };
         let bank = Content::Password {
             username: "ana@correio.example".into(),
             site: "banco.example".into(),

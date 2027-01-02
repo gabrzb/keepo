@@ -3,7 +3,9 @@ use rune::{Cursor, Drag, El, Phase, ScrollSpec, Tx, col, el, row, text};
 
 use crate::core::generator::{MAX_LENGTH, MAX_WORDS, MIN_LENGTH, MIN_WORDS, Options};
 use crate::core::model::Kind;
-use crate::ui::components::{Dial, Scale, Side, Tone, button, icon_button, info_button, segmented, stepper, switch};
+use crate::ui::components::{
+    Dial, Scale, Side, Tone, button, icon_button, info_button, labeled_switch, segmented, stepper,
+};
 use crate::ui::session::Session;
 use crate::ui::state::State;
 use crate::ui::theme::{self, BODY, DISPLAY, TITLE};
@@ -135,16 +137,13 @@ fn kinds(options: &Options) -> Option<El> {
     let compact = layout::compact();
     let toggle = |key: &'static str, label: &'static str, on: bool, flip: fn(&mut Session)| {
         let ink = if on { theme::text_on_identity() } else { theme::text_on_identity_muted() };
-        let all = row()
-            .gap(10.0)
-            .center_y()
-            .child(switch(Side::Identity, key, label, on, move |s, _| {
-                if let Some(session) = &mut s.session {
-                    flip(session);
-                }
-                s.generate();
-            }))
-            .child(text(label).font(BODY).color(ink).a11y_hidden());
+        let all = labeled_switch(Side::Identity, key, label, ink, on, move |s, _| {
+            if let Some(session) = &mut s.session {
+                flip(session);
+            }
+            s.generate();
+        });
+        let all = all.gap(10.0);
         if compact { all.grow(1.0).flex_basis(0.0) } else { all }
     };
     let lower = toggle("lower", "Minúsculas", options.lower, |s| s.options.lower ^= true);
@@ -225,12 +224,10 @@ fn previous(session: &Session) -> El {
     let columns = ((layout::page_width() - layout::margin() * 2.0 + GAP) / (264.0 + GAP)).round().max(1.0);
     let wide = (layout::page_width() - layout::margin() * 2.0 + GAP) / columns - GAP;
     let made = session.previous.iter().enumerate().map(|(index, (password, at))| {
-        let time = at.to_zoned_datetime(zone.clone());
         let length = format::count(password.chars().count(), "caractere", "caracteres");
         let size = text(length.clone()).font(BODY).color(theme::text_on_identity());
-        let drawn = text(format!("Sorteada às {:02}:{:02}", time.hour(), time.minute()))
-            .font(BODY)
-            .color(theme::text_on_identity_muted());
+        let drawn =
+            text(format!("Sorteada às {}", format::time(*at, &zone))).font(BODY).color(theme::text_on_identity_muted());
         let copy = icon_button("copy", &icons::COPY, &format!("Copiar a de {length}"), theme::text_on_identity())
             .on_press(move |s: &mut State, tx: &mut Tx| {
                 let Some(session) = &s.session else { return };

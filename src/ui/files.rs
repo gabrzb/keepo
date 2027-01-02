@@ -97,8 +97,8 @@ impl State {
             },
             |state, result, _| match result {
                 Ok(path) => {
-                    state.form.key_file = Some(path);
-                    state.notice = None;
+                    state.view.form.key_file = Some(path);
+                    state.view.notice = None;
                 }
                 Err(e) => state.fail(e.to_string()),
             },

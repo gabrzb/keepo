@@ -3,9 +3,9 @@ use std::rc::Rc;
 
 use rune::{El, GrowthSpec, ScrollSpec, Tx, col, el, icon, row, text};
 
-use super::{backdrop, bar, empty, entries, phone_search, plain_area};
+use super::{backdrop, bar, bottom_bar, empty, entries, phone_search, plain_area};
 use crate::core::health::Problem;
-use crate::core::model::{Content, Entry, Id, Item, Kind};
+use crate::core::model::{Entry, Id, Item, Kind};
 use crate::ui::components::{Side, Tone, bracket, button, info_button, key_on_ring, search_field};
 use crate::ui::session::Session;
 use crate::ui::state::State;
@@ -21,14 +21,14 @@ const REASON_WIDTH: f32 = 211.0;
 pub fn view(state: &State, session: &Session) -> El {
     let total = session.total(Some(Kind::Password));
     let hint = format::search_hint("nas", Some(Kind::Password), total);
-    let search = search_field(Side::Identity, &hint, &state.search);
-    let found: Vec<_> = entries::found(session, Some(Kind::Password), &state.search.text, state.settings.order)
+    let search = search_field(Side::Identity, &hint, &state.view.search);
+    let found: Vec<_> = entries::found(session, Some(Kind::Password), &state.view.search.text, state.settings.order)
         .into_iter()
         .filter(|(id, _)| session.problems.contains_key(*id))
         .map(|(id, entry)| (*id, entry))
         .collect();
     let content = if found.is_empty() {
-        plain_area(if state.search.text.is_empty() {
+        plain_area(if state.view.search.text.is_empty() {
             empty(&icons::SHIELD, theme::pin_note(), "Tudo na linha", [])
         } else {
             empty(&icons::MAGNIFYING_GLASS, theme::pin_setting(), "Nada achado", [])
@@ -41,18 +41,13 @@ pub fn view(state: &State, session: &Session) -> El {
             .grow(1.0)
             .min_h(0.0)
             .child(list.pt(8.0).pb(20.0).child(warnings_on_phone(groups(session, &found), current.0)))
-            .child(
-                row()
-                    .key("warning-actions")
-                    .role("toolbar")
-                    .h(layout::BOTTOM_BAR)
-                    .px(16.0)
-                    .gap(8.0)
-                    .center_y()
-                    .fill(theme::surface_navigation())
-                    .child(ignore_button(Tone::QuietOnIdentity, current.0, current.1).h(52.0).grow(1.0))
-                    .child(fix_button(Tone::PrimaryOnIdentity, current.0, current.1).h(52.0).grow(1.0)),
-            )
+            .child(bottom_bar(
+                "warning-actions",
+                [
+                    ignore_button(Tone::QuietOnIdentity, current.0, current.1).h(52.0).grow(1.0),
+                    fix_button(Tone::PrimaryOnIdentity, current.0, current.1).h(52.0).grow(1.0),
+                ],
+            ))
     } else {
         let list = col().key("list").w_full().h_full().scroll(ScrollSpec::default());
         backdrop(list.pt(20.0).pb(24.0).child(warnings(groups(session, &found))))
@@ -73,7 +68,7 @@ fn groups(session: &Session, found: &[Warned]) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     let mut known: HashMap<&str, usize> = HashMap::new();
     for (id, entry) in found {
-        let group = *known.entry(password(entry).unwrap_or_default()).or_insert(groups.len());
+        let group = *known.entry(entry.content.login_password().unwrap_or_default()).or_insert(groups.len());
         if group == groups.len() {
             groups.push(Vec::new());
         }
@@ -113,7 +108,7 @@ fn list(groups: Vec<Group>, height: f32, row: impl Fn(&State, &[Warning], bool) 
 fn hung(state: &State, group: &[Warning], pins: Vec<El>, look: Hung) -> El {
     let Hung { side, start, end, tall, pitch, reach, key, room } = look;
     let height = pitch * (group.len() - 1) as f32 + tall;
-    let teeth = state.teeth(password(group[0].entry).unwrap_or_default());
+    let teeth = state.teeth(group[0].entry.content.login_password().unwrap_or_default());
     let middle = (height - key) / 2.0;
     let left = end + reach - key * 0.2;
     let mut all = el().w_full().h(height).child(bracket(group.len(), pitch, tall, reach).absolute(end, 0.0));
@@ -272,7 +267,7 @@ type Owners<'a> = HashMap<&'a str, Vec<Warned<'a>>>;
 fn owners(session: &Session) -> Owners<'_> {
     let mut owners = Owners::new();
     for (id, entry) in session.entries() {
-        if let Some(password) = password(entry) {
+        if let Some(password) = entry.content.login_password() {
             owners.entry(password).or_default().push((*id, entry));
         }
     }
@@ -286,17 +281,10 @@ fn reason(session: &Session, owners: &Owners, id: Id, entry: &Entry) -> String {
     if *problem != Problem::Repeated {
         return format::problem(*problem);
     }
-    let same = password(entry).and_then(|password| owners.get(password)).map_or(&[][..], Vec::as_slice);
+    let same = entry.content.login_password().and_then(|password| owners.get(password)).map_or(&[][..], Vec::as_slice);
     match (same.iter().find(|(other, _)| *other != id), same.len().saturating_sub(2)) {
         (Some((_, twin)), 0) => format!("Repetida em {}", twin.name),
         (Some((_, twin)), more) => format!("Repetida em {} e mais {more}", twin.name),
         (None, _) => "Repetida".into(),
-    }
-}
-
-fn password(entry: &Entry) -> Option<&str> {
-    match &entry.content {
-        Content::Password { password, .. } => Some(password),
-        _ => None,
     }
 }

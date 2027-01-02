@@ -42,21 +42,12 @@ pub fn new_id() -> Id {
 
 #[cfg(test)]
 pub fn login(name: &str, password: &str) -> Item {
-    Item::Entry(Entry {
-        name: name.into(),
-        folder: None,
-        created: 1,
-        updated: 2,
-        content: Content::Password {
-            username: "plain-username".into(),
-            site: "plain-site.example".into(),
-            password: Zeroizing::new(password.into()),
-            notes: Zeroizing::new("plain-notes".into()),
-            totp: Zeroizing::default(),
-        },
-        ignored: false,
-        history: Vec::new(),
-        deleted: None,
-        password_set: None,
-    })
+    let content = Content::Password {
+        username: "plain-username".into(),
+        site: "plain-site.example".into(),
+        password: Zeroizing::new(password.into()),
+        notes: Zeroizing::new("plain-notes".into()),
+        totp: Zeroizing::default(),
+    };
+    Item::Entry(Entry::new(name, content, 1))
 }

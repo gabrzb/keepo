@@ -1,7 +1,7 @@
 use rune::{El, ScrollSpec, Tx, col, el, row, text};
 
 use crate::core::model::{Id, Kind, TRASH_DAYS};
-use crate::ui::components::{Side, Tone, button, disabled, field, icon_button, labeled, password_rules};
+use crate::ui::components::{Side, Tone, button, field, icon_button, labeled, password_rules, unless};
 use crate::ui::dialog::Dialog;
 use crate::ui::session::Session;
 use crate::ui::state::State;
@@ -13,14 +13,14 @@ fn password_field(key: &str, label: &str, edit: &rune::TextEdit, lens: fn(&mut S
 }
 
 fn name_field(label: &str, state: &State) -> El {
-    let input = field(Side::Secret, "dialog-name", None, label, "", &state.form.name, |s| &mut s.form.name);
+    let input = field(Side::Secret, "dialog-name", None, label, "", &state.view.form.name, |s| &mut s.view.form.name);
     labeled(Side::Secret, label, input)
 }
 
 pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
     let name = |id| session.entry(id).map_or("", |entry| entry.name.as_str());
-    let form = &state.form;
-    let current = || password_field("dialog-password", "Senha atual", &form.password, |s| &mut s.form.password);
+    let form = &state.view.form;
+    let current = || password_field("dialog-password", "Senha atual", &form.password, |s| &mut s.view.form.password);
     let mut fields: Vec<El> = Vec::new();
     let (title, body, confirm) = match dialog {
         Dialog::DeleteEntry(id) => (
@@ -71,13 +71,14 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
         }
         Dialog::ChangePassword => {
             fields.push(current());
-            fields.push(password_field("dialog-new", "Senha nova", &form.new, |s| &mut s.form.new));
+            fields.push(password_field("dialog-new", "Senha nova", &form.new, |s| &mut s.view.form.new));
             fields.push(password_rules(Side::Secret, &form.new.text));
-            fields.push(password_field("dialog-repeat", "Senha nova de novo", &form.repeat, |s| &mut s.form.repeat));
+            fields
+                .push(password_field("dialog-repeat", "Senha nova de novo", &form.repeat, |s| &mut s.view.form.repeat));
             (
                 "Trocar a senha do cofre".into(),
                 "Não existe recuperação: sem a senha nova, o cofre não abre mais.".into(),
-                if state.busy { "Trocando" } else { "Trocar" },
+                if state.view.busy { "Trocando" } else { "Trocar" },
             )
         }
         Dialog::Import(plan, _) => {
@@ -107,7 +108,7 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
             (
                 "Exigir um arquivo-chave?".into(),
                 "Além da senha, o cofre passa a pedir um arquivo. Sem ele, nem a senha certa abre o cofre, e não existe recuperação. Guarde em um pendrive, longe do cofre, e faça uma cópia em outro lugar seguro.\nOs backups que já existem continuam abrindo só com a senha.".into(),
-                if state.busy { "Ligando" } else { "Escolher onde guardar" },
+                if state.view.busy { "Ligando" } else { "Escolher onde guardar" },
             )
         }
         Dialog::RemoveKeyFile => {
@@ -115,11 +116,13 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
             (
                 "Deixar de exigir o arquivo-chave?".into(),
                 "O cofre volta a abrir só com a senha. Guarde o arquivo: os backups feitos até agora com ele ainda o pedem.".into(),
-                if state.busy { "Desligando" } else { "Desligar" },
+                if state.view.busy { "Desligando" } else { "Desligar" },
             )
         }
         Dialog::Restore { needs_key_file, .. } => {
-            fields.push(password_field("dialog-password", "Senha do backup", &form.password, |s| &mut s.form.password));
+            fields.push(password_field("dialog-password", "Senha do backup", &form.password, |s| {
+                &mut s.view.form.password
+            }));
             if *needs_key_file {
                 let name = match &form.key_file {
                     Some(path) => format::file_name(path),
@@ -138,7 +141,7 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
             (
                 "Restaurar este backup?".into(),
                 "O cofre volta a ser como era na data da cópia. O cofre atual é guardado em um arquivo ao lado.".into(),
-                if state.busy { "Restaurando" } else { "Restaurar" },
+                if state.view.busy { "Restaurando" } else { "Restaurar" },
             )
         }
         Dialog::DeleteVault => {
@@ -147,7 +150,7 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
             (
                 format!("Excluir o cofre {vault}?"),
                 format!("Todos os registros somem. Os backups já gravados continuam. Digite {vault} para confirmar."),
-                if state.busy { "Excluindo" } else { "Excluir cofre" },
+                if state.view.busy { "Excluindo" } else { "Excluir cofre" },
             )
         }
         Dialog::Info => {
@@ -170,9 +173,9 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
         .radius(theme::RADIUS_SURFACE)
         .fill(theme::surface_secret())
         .modal_tx(false, |s: &mut State, _| {
-            if !s.busy {
-                s.dialog = None;
-                s.form = Default::default();
+            if !s.view.busy {
+                s.view.dialog = None;
+                s.view.form = Default::default();
             }
         })
         .child(text(title).font(TITLE).color(ink).wrap());
@@ -183,7 +186,7 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
     for field in fields {
         panel = panel.child(field);
     }
-    if let Some(notice) = state.notice.as_ref().filter(|notice| notice.error) {
+    if let Some(notice) = state.view.notice.as_ref().filter(|notice| notice.error) {
         panel = panel.child(
             text(notice.text.clone())
                 .key("dialog-error")
@@ -202,22 +205,14 @@ pub fn view(state: &State, session: &Session, dialog: &Dialog) -> El {
         None,
         if matches!(dialog, Dialog::History(_) | Dialog::Info) { "Fechar" } else { "Cancelar" },
     );
-    let cancel = if state.busy {
-        disabled(cancel)
-    } else {
-        cancel.on_press(|s: &mut State| {
-            s.dialog = None;
-            s.form = Default::default();
-        })
-    };
+    let cancel = unless(state.view.busy, cancel, |s, _| {
+        s.view.dialog = None;
+        s.view.form = Default::default();
+    });
     let mut buttons = row().gap(12.0).flex_wrap().justify_end().child(cancel);
     if !confirm.is_empty() {
         let action = button(Tone::PrimaryOnSecret, "dialog-confirm", None, confirm);
-        buttons = buttons.child(if state.busy {
-            disabled(action)
-        } else {
-            action.on_press(|s: &mut State, tx: &mut Tx| s.confirm(tx))
-        });
+        buttons = buttons.child(unless(state.view.busy, action, |s, tx| s.confirm(tx)));
     }
     el().key("dialog-layer")
         .absolute(0.0, 0.0)
@@ -245,7 +240,7 @@ fn old_passwords(session: &Session, id: Id) -> El {
                     };
                     let secret = old.password.to_string();
                     s.copy_secret(secret, "Senha antiga copiada", tx);
-                    s.dialog = None;
+                    s.view.dialog = None;
                 });
         all = all.child(
             row()

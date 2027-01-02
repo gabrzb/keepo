@@ -4,9 +4,9 @@ use rune::{Color, El, Icon, ScrollSpec, Tx, col, el, row, text};
 
 use super::entries::{list_width, pin_color};
 use super::note;
-use crate::core::model::{Content, Entry, Id, Kind};
+use crate::core::model::{Content, Entry, Id};
 use crate::core::totp::Totp;
-use crate::ui::components::{DOTS, Side, Tone, button, icon_button, key_on_ring};
+use crate::ui::components::{DOTS, Side, Tone, button, eye, icon_button, key_on_ring};
 use crate::ui::dialog::Dialog;
 use crate::ui::session::Session;
 use crate::ui::state::State;
@@ -145,7 +145,7 @@ pub fn open_entry(state: &State, session: &Session, id: Id, entry: &Entry) -> El
             let dots = "•".repeat(state.teeth(secret).min(((width - taken) / DOT_PITCH) as usize));
             text(dots).font(DOTS.tracking(4.0)).color(theme::text_on_secret()).truncate().a11y_hidden()
         };
-        let (glyph, label) = if shown { (&icons::EYE_SLASH, "Esconder") } else { (&icons::EYE, "Mostrar") };
+        let (glyph, label) = eye(shown);
         let show = line_button(Tone::QuietOnSecret, "opened-show", glyph, &format!("{label} senha"), label)
             .on_press(move |s: &mut State, tx: &mut Tx| show(s, id, !shown, tx));
         let mut buttons = vec![show];
@@ -156,7 +156,7 @@ pub fn open_entry(state: &State, session: &Session, id: Id, entry: &Entry) -> El
     let (label, value) = user;
     if !value.is_empty() {
         let mut buttons = Vec::new();
-        if entry.content.kind() == Kind::Password {
+        if entry.content.kind().is_login() {
             let username = value.clone();
             buttons.push(
                 line_button(Tone::QuietOnSecret, "copy-user", &icons::COPY, "Copiar usuário", "Copiar").on_press(
@@ -211,7 +211,7 @@ fn show(state: &mut State, id: Id, shown: bool, tx: &mut Tx) {
 }
 
 pub fn show_button(id: Id, shown: bool, label: &str) -> El {
-    button(Tone::QuietOnSecret, "opened-show", Some(if shown { &icons::EYE_SLASH } else { &icons::EYE }), label)
+    button(Tone::QuietOnSecret, "opened-show", Some(eye(shown).0), label)
         .on_press(move |s: &mut State, tx: &mut Tx| show(s, id, !shown, tx))
 }
 

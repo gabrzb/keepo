@@ -76,11 +76,11 @@ impl Safe {
     /// Everything but the page behind the door. `typed` is set in the film, where the form is only a picture.
     pub fn view(&self, state: &State, left: El, door: &Door, typed: Option<usize>) -> El {
         let (x, y, zoom) = self.camera(door.near);
-        let password = &state.form.new.text;
+        let password = &state.view.form.new.text;
         // A strong phrase needs none of the rules, so it says so where they are not all met.
         let rules = MasterRules::of(password);
         let phrase = rules.phrase && !rules.all_met();
-        let ready = typed.is_some() || rules.accepted() && *password == state.form.repeat.text;
+        let ready = typed.is_some() || rules.accepted() && *password == state.view.form.repeat.text;
         let mut world = el()
             .key("safe")
             .absolute(x, y)
@@ -247,7 +247,7 @@ impl Safe {
     fn form(&self, state: &State, typed: Option<usize>, ready: bool, spin: f32) -> El {
         let unit = self.unit;
         let ink = theme::text_on_pin();
-        let form = &state.form;
+        let form = &state.view.form;
         let at = |[x, y, width, height]: [f32; 4], one: El| {
             one.absolute(x * unit, y * unit).size(width * unit, height * unit)
         };
@@ -274,9 +274,11 @@ impl Safe {
                 ]
             }
             None => [
-                input(60.0, "name", "Nome do cofre", "Casa", &form.name, |s: &mut State| &mut s.form.name),
-                input(148.0, "new", "Senha do cofre", "", &form.new, |s: &mut State| &mut s.form.new),
-                input(236.0, "repeat", "Digite a senha de novo", "", &form.repeat, |s: &mut State| &mut s.form.repeat),
+                input(60.0, "name", "Nome do cofre", "Casa", &form.name, |s: &mut State| &mut s.view.form.name),
+                input(148.0, "new", "Senha do cofre", "", &form.new, |s: &mut State| &mut s.view.form.new),
+                input(236.0, "repeat", "Digite a senha de novo", "", &form.repeat, |s: &mut State| {
+                    &mut s.view.form.repeat
+                }),
             ],
         };
         let reveal = row()
@@ -284,8 +286,8 @@ impl Safe {
             .gap(12.0 * unit)
             .center_y()
             .child(switch(Side::Secret, "reveal", "Mostrar senha", form.new.is_revealed(), |s, _| {
-                let on = !s.form.new.is_revealed();
-                s.form.reveal(on);
+                let on = !s.view.form.new.is_revealed();
+                s.view.form.reveal(on);
             }))
             .child(text("Mostrar senha").font(self.font(14.0)).color(ink).a11y_hidden());
         let plate = at([48.0, 436.0, 232.0, 132.0], el())
@@ -317,12 +319,12 @@ impl Safe {
             .fill(if ready { theme::pin_secret() } else { theme::wheel_idle() })
             .focus_ring(3.0, 2.0, ink)
             .child(
-                text(if state.busy && typed.is_none() { "Criando" } else { "Criar cofre" })
+                text(if state.view.busy && typed.is_none() { "Criando" } else { "Criar cofre" })
                     .font(self.font(20.0))
                     .color(theme::text_on_safe())
                     .a11y_hidden(),
             );
-        let hub = if state.busy || typed.is_some() {
+        let hub = if state.view.busy || typed.is_some() {
             hub.disabled(true).focusable(false)
         } else {
             hub.on_press(|s: &mut State, tx: &mut Tx| s.create(tx))

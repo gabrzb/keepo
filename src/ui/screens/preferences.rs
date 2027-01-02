@@ -10,7 +10,7 @@ use crate::ui::theme::{self, TITLE};
 use crate::ui::{format, icons, layout};
 
 pub fn view(state: &State, session: &Session) -> El {
-    let security = state.security_settings;
+    let security = state.view.security_settings;
     let list =
         col().key(if security { "security-list" } else { "list" }).w_full().h_full().scroll(ScrollSpec::default());
     let tabs = segmented(
@@ -19,7 +19,7 @@ pub fn view(state: &State, session: &Session) -> El {
         "Preferências",
         &[(false, "Aplicativo"), (true, "Segurança")],
         security,
-        |s, on| s.security_settings = on,
+        |s, on| s.view.security_settings = on,
     );
     let (left, right) = if security { (access(state, session), locks(state)) } else { (app(state), passwords(state)) };
     if layout::compact() {
@@ -77,14 +77,11 @@ fn app(state: &State) -> Vec<El> {
     let side = Side::Identity;
     let settings = &state.settings;
     let mut lines = vec![
-        setting_line(
-            side,
-            "Tema",
-            true,
+        setting_line(side, "Tema", true, |label| {
             segmented(
                 side,
                 "theme",
-                "Tema",
+                label,
                 &[
                     (Theme::Contrast, "Contraste"),
                     (Theme::Light, "Claro"),
@@ -93,58 +90,46 @@ fn app(state: &State) -> Vec<El> {
                 ],
                 settings.theme,
                 |s, theme| {
-                    s.settings.theme = theme;
-                    s.save_settings();
+                    s.set(|settings| settings.theme = theme);
                 },
-            ),
-        ),
-        setting_line(
-            side,
-            "Tamanho do texto",
-            false,
-            stepper(side, "text-size", "Tamanho do texto", &format!("{} px", settings.text_size), |s, by| {
-                let sizes = Settings::TEXT_SIZES;
-                s.settings.text_size =
-                    s.settings.text_size.saturating_add_signed(by).clamp(*sizes.start(), *sizes.end());
-                s.save_settings();
-            }),
-        ),
-        toggle(side, "reduce-motion", "Reduzir movimento", settings.reduce_motion, |s| {
-            s.settings.reduce_motion ^= true;
-            s.save_settings();
+            )
         }),
-        setting_line(
-            side,
-            "Ordem das listas",
-            false,
+        setting_line(side, "Tamanho do texto", false, |label| {
+            stepper(side, "text-size", label, &format!("{} px", settings.text_size), |s, by| {
+                let sizes = Settings::TEXT_SIZES;
+                s.set(|settings| {
+                    settings.text_size =
+                        settings.text_size.saturating_add_signed(by).clamp(*sizes.start(), *sizes.end())
+                });
+            })
+        }),
+        toggle(side, "reduce-motion", "Reduzir movimento", settings.reduce_motion, |s| {
+            s.set(|settings| settings.reduce_motion ^= true);
+        }),
+        setting_line(side, "Ordem das listas", false, |label| {
             segmented(
                 side,
                 "order",
-                "Ordem das listas",
+                label,
                 &[(Order::Name, "Nome"), (Order::Recent, "Mais recentes")],
                 settings.order,
                 |s, order| {
-                    s.settings.order = order;
-                    s.save_settings();
+                    s.set(|settings| settings.order = order);
                 },
-            ),
-        ),
-        setting_line(
-            side,
-            "Ao abrir o cofre, mostrar",
-            true,
+            )
+        }),
+        setting_line(side, "Ao abrir o cofre, mostrar", true, |label| {
             segmented(
                 side,
                 "start-page",
-                "Ao abrir o cofre, mostrar",
+                label,
                 &[(Start::Home, "Geral"), (Start::Passwords, "Senhas"), (Start::LastPage, "Última página")],
                 settings.start,
                 |s, start| {
-                    s.settings.start = start;
-                    s.save_settings();
+                    s.set(|settings| settings.start = start);
                 },
-            ),
-        ),
+            )
+        }),
     ];
     if state.app_folder.is_none() {
         lines.push(toggle(side, "start", "Abrir ao ligar o computador", state.start_on_login, State::toggle_start));
@@ -156,27 +141,21 @@ fn passwords(state: &State) -> Vec<El> {
     let side = Side::Secret;
     let options = state.default_options();
     let mut lines = vec![
-        setting_line(
-            side,
-            "Tamanho das senhas novas",
-            false,
-            stepper(side, "password-length", "Tamanho das senhas novas", &format::size(&options), |s, by| {
+        setting_line(side, "Tamanho das senhas novas", false, |label| {
+            stepper(side, "password-length", label, &format::size(&options), |s, by| {
                 s.set_defaults(|options| options.step(by))
-            }),
-        ),
-        setting_line(
-            side,
-            "Senhas novas",
-            false,
+            })
+        }),
+        setting_line(side, "Senhas novas", false, |label| {
             segmented(
                 side,
                 "by-words",
-                "Senhas novas",
+                label,
                 &[(false, "Caracteres"), (true, "Palavras")],
                 options.by_words,
                 |s, on| s.set_defaults(|options| options.by_words = on),
-            ),
-        ),
+            )
+        }),
     ];
     if !options.by_words {
         lines.push(toggle(side, "new-symbols", "Incluir símbolos", options.symbols, |s| {
@@ -188,8 +167,7 @@ fn passwords(state: &State) -> Vec<El> {
     }
     let real = state.settings.show_real_length;
     lines.push(toggle(side, "real-length", "Mostrar o tamanho real das senhas", real, |s| {
-        s.settings.show_real_length ^= true;
-        s.save_settings();
+        s.set(|settings| settings.show_real_length ^= true);
     }));
     lines
 }
@@ -198,18 +176,13 @@ fn passwords(state: &State) -> Vec<El> {
 fn access(state: &State, session: &Session) -> Vec<El> {
     let side = Side::Identity;
     let settings = &state.settings;
-    let line = |label: &str, control: El| setting_line(side, label, false, control);
     let tall = |button: El| if layout::compact() { button.h(44.0) } else { button };
-    let warn_old = line(
-        "Avisar senhas com mais de 1 ano",
-        switch(side, "warn-old", "Avisar senhas com mais de 1 ano", settings.warn_old_passwords, |s, _| {
-            s.settings.warn_old_passwords ^= true;
-            if let Some(session) = &mut s.session {
-                session.rate(s.settings.warn_old_passwords);
-            }
-            s.save_settings();
-        }),
-    );
+    let warn_old = toggle(side, "warn-old", "Avisar senhas com mais de 1 ano", settings.warn_old_passwords, |s| {
+        s.set(|settings| settings.warn_old_passwords ^= true);
+        if let Some(session) = &mut s.session {
+            session.rate(s.settings.warn_old_passwords);
+        }
+    });
     let change = tall(button(Tone::QuietOnIdentity, "change-password", None, "Trocar"))
         .label("Trocar a senha do cofre")
         .on_press(|s: &mut State, tx: &mut Tx| {
@@ -221,80 +194,66 @@ fn access(state: &State, session: &Session) -> Vec<El> {
         let on = session.has_key_file;
         let label = if on { "Deixar de exigir" } else { "Exigir um arquivo" };
         let change = tall(button(Tone::QuietOnIdentity, "key-file", None, label));
-        line(
-            "Arquivo-chave",
+        setting_line(side, "Arquivo-chave", false, |_| {
             change.on_press(move |s: &mut State, tx: &mut Tx| {
                 s.ask(if on { Dialog::RemoveKeyFile } else { Dialog::AddKeyFile });
                 tx.focus_when_shown("dialog-password", false);
-            }),
-        )
+            })
+        })
     });
-    [line("Senha do cofre", change)].into_iter().chain(key_file).chain([warn_old]).collect()
+    [setting_line(side, "Senha do cofre", false, |_| change)].into_iter().chain(key_file).chain([warn_old]).collect()
 }
 
 /// What locks the vault and hides its passwords.
 fn locks(state: &State) -> Vec<El> {
     let side = Side::Secret;
     let settings = &state.settings;
-    let line = |label: &str, control: El| setting_line(side, label, false, control);
     let minimizing = if state.app_folder.is_some() { "Bloquear ao sair do app" } else { "Bloquear ao minimizar" };
     vec![
-        setting_line(
-            side,
-            "Bloquear sem uso",
-            true,
+        setting_line(side, "Bloquear sem uso", true, |label| {
             segmented(
                 side,
                 "autolock",
-                "Bloquear sem uso",
+                label,
                 &[(Some(1), "1 min"), (Some(5), "5 min"), (Some(30), "30 min"), (None, "Nunca")],
                 settings.lock_after_minutes,
                 |s, minutes| {
-                    s.settings.lock_after_minutes = minutes;
-                    s.save_settings();
+                    s.set(|settings| settings.lock_after_minutes = minutes);
                 },
-            ),
-        ),
-        line(
-            minimizing,
-            switch(side, "lock-minimized", minimizing, settings.lock_on_minimize, |s, _| {
-                s.settings.lock_on_minimize ^= true;
-                s.save_settings();
-            }),
-        ),
-        line(
-            "Limpar senha copiada",
+            )
+        }),
+        toggle(side, "lock-minimized", minimizing, settings.lock_on_minimize, |s| {
+            s.set(|settings| settings.lock_on_minimize ^= true);
+        }),
+        setting_line(side, "Limpar senha copiada", false, |label| {
             segmented(
                 side,
                 "clear-copy",
-                "Limpar senha copiada",
+                label,
                 &[(Some(30), "30 s"), (Some(60), "1 min"), (None, "Nunca")],
                 settings.clear_copy_after_seconds,
                 |s, seconds| {
-                    s.settings.clear_copy_after_seconds = seconds;
-                    s.save_settings();
+                    s.set(|settings| settings.clear_copy_after_seconds = seconds);
                 },
-            ),
-        ),
-        line(
-            "Esconder senha mostrada",
+            )
+        }),
+        setting_line(side, "Esconder senha mostrada", false, |label| {
             segmented(
                 side,
                 "hide-shown",
-                "Esconder senha mostrada",
+                label,
                 &[(Some(15), "15 s"), (Some(30), "30 s"), (None, "Nunca")],
                 settings.hide_shown_after_seconds,
                 |s, seconds| {
-                    s.settings.hide_shown_after_seconds = seconds;
-                    s.save_settings();
+                    s.set(|settings| settings.hide_shown_after_seconds = seconds);
                 },
-            ),
-        ),
+            )
+        }),
     ]
 }
 
 fn toggle(side: Side, key: &str, label: &str, on: bool, flip: fn(&mut State)) -> El {
-    setting_line(side, label, false, switch(side, key, label, on, move |s, _| flip(s)))
+    setting_line(side, label, false, |label| switch(side, key, label, on, move |s, _| flip(s)))
 }
 
 fn delete(side: Side) -> El {
@@ -305,5 +264,5 @@ fn delete(side: Side) -> El {
             tx.focus_when_shown("dialog-name", false);
         },
     );
-    setting_line(side, "Excluir cofre", false, delete).border_sides([0.0; 4], theme::border_on_identity())
+    setting_line(side, "Excluir cofre", false, |_| delete).border_sides([0.0; 4], theme::border_on_identity())
 }

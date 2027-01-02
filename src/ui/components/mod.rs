@@ -14,7 +14,7 @@ mod sidebar;
 mod split;
 mod toggles;
 
-pub use button::{Tone, button, disabled, icon_button, info_button, round_button};
+pub use button::{Tone, button, eye, icon_button, info_button, round_button, unless};
 pub use corridor::{Frame, Place, corridor, places};
 pub use dial::{Dial, Scale};
 pub use field::{DOTS, field, labeled, search_field};
@@ -27,7 +27,7 @@ pub use rules::password_rules;
 pub use safe::Safe;
 pub use sidebar::{sidebar, title};
 pub use split::{name_side, section, split};
-pub use toggles::{segmented, stepper, switch};
+pub use toggles::{labeled_switch, segmented, stepper, switch};
 
 use rune::Color;
 

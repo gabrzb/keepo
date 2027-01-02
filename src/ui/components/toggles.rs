@@ -1,4 +1,4 @@
-use rune::{El, Spring, Tx, el, row, text};
+use rune::{Color, El, Spring, Tx, el, row, text};
 
 use super::{Side, button::icon_button};
 use crate::ui::state::State;
@@ -28,6 +28,22 @@ pub fn switch(side: Side, key: &str, label: &str, on: bool, flip: impl Fn(&mut S
         } else {
             theme::surface_raised_secret()
         }))
+}
+
+/// A switch with its name beside it.
+pub fn labeled_switch(
+    side: Side,
+    key: &str,
+    label: &str,
+    ink: Color,
+    on: bool,
+    flip: impl Fn(&mut State, &mut Tx) + 'static,
+) -> El {
+    row()
+        .gap(8.0)
+        .center_y()
+        .child(switch(side, key, label, on, flip))
+        .child(text(label).font(BODY).color(ink).a11y_hidden())
 }
 
 pub fn segmented<T: Copy + PartialEq + 'static>(

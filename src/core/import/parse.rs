@@ -143,17 +143,7 @@ fn draft(format: &Format, row: &Row, now: i64) -> Option<Draft> {
     }
     Some(Draft {
         folder: folder.into(),
-        entry: Entry {
-            name: name.into(),
-            folder: None,
-            created: row.date(format.created).unwrap_or(updated),
-            updated,
-            content,
-            ignored: false,
-            history: Vec::new(),
-            deleted: None,
-            password_set: None,
-        },
+        entry: Entry { created: row.date(format.created).unwrap_or(updated), ..Entry::new(name, content, updated) },
         has_extras,
     })
 }

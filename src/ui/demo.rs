@@ -28,17 +28,7 @@ fn id(n: u8) -> Id {
 
 fn entry(name: &str, folder: Option<Id>, content: Content) -> Item {
     let password_set = Some(jiff::Timestamp::now().as_second());
-    Item::Entry(Entry {
-        name: name.into(),
-        folder,
-        created: 1,
-        updated: 1_790_000_000,
-        content,
-        ignored: false,
-        history: Vec::new(),
-        deleted: None,
-        password_set,
-    })
+    Item::Entry(Entry { folder, password_set, ..Entry::new(name, content, 1_790_000_000) })
 }
 
 fn password(name: &str, folder: Option<Id>, username: &str, password: &str) -> Item {
@@ -95,28 +85,28 @@ pub static SCENES: &[Scene] = &[
     ("create", |s| s.show(Screen::Create)),
     ("create-ready", |s| {
         s.show(Screen::Create);
-        s.form.name = rune::TextEdit::new("Casa Aroeira");
-        s.form.new = rune::TextEdit::new("jabuti-Varanda-82").secure();
-        s.form.repeat = s.form.new.clone();
+        s.view.form.name = rune::TextEdit::new("Casa Aroeira");
+        s.view.form.new = rune::TextEdit::new("jabuti-Varanda-82").secure();
+        s.view.form.repeat = s.view.form.new.clone();
     }),
     ("creating", |s| {
         let session = kept_open(s, Vec::new());
         s.show(Screen::Create);
-        s.form.name = rune::TextEdit::new("Casa Aroeira");
-        s.unlocking.create(17);
-        (s.opening, s.busy) = (Some(session), true);
+        s.view.form.name = rune::TextEdit::new("Casa Aroeira");
+        s.view.unlocking.create(17);
+        (s.view.opening, s.view.busy) = (Some(session), true);
     }),
     ("unlocking", |s| {
         let session = kept_open(s, items());
         s.show(Screen::Login);
-        s.form.password = rune::TextEdit::new("tamanduá-li").secure();
-        s.unlocking.open(11);
-        (s.opening, s.busy) = (Some(session), true);
+        s.view.form.password = rune::TextEdit::new("tamanduá-li").secure();
+        s.view.unlocking.open(11);
+        (s.view.opening, s.view.busy) = (Some(session), true);
     }),
     ("login", |s| {
         s.path = "/home/marina/Documentos/Casa Aroeira.keepo".into();
         s.show(Screen::Login);
-        s.form.password = rune::TextEdit::new("tamanduá-li").secure();
+        s.view.form.password = rune::TextEdit::new("tamanduá-li").secure();
     }),
     ("locked", |s| {
         open_on_disk(s);
@@ -143,7 +133,7 @@ pub static SCENES: &[Scene] = &[
     ("refused", |s| {
         s.path = "/home/marina/Documentos/Casa Aroeira.keepo".into();
         s.show(Screen::Login);
-        s.login_failed = true;
+        s.view.login_failed = true;
     }),
     ("home", |s| open(s, Page::Home)),
     ("all", |s| {
@@ -222,7 +212,7 @@ pub static SCENES: &[Scene] = &[
     ("preferences", |s| open(s, Page::Preferences)),
     ("security-settings", |s| {
         open(s, Page::Preferences);
-        s.security_settings = true;
+        s.view.security_settings = true;
     }),
     ("dialog", |s| {
         open(s, Page::All);
@@ -296,8 +286,8 @@ pub static SCENES: &[Scene] = &[
     }),
     ("empty-search", |s| {
         open(s, Page::All);
-        s.search = super::state::line();
-        s.search.text = "zzz".into();
+        s.view.search = super::state::line();
+        s.view.search.text = "zzz".into();
     }),
 ];
 

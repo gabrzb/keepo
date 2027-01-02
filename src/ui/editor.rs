@@ -47,7 +47,10 @@ impl Default for Editor {
 }
 
 fn first_detail(kind: Kind) -> &'static str {
-    if kind == Kind::Wifi { USUAL_SECURITY } else { "" }
+    match kind {
+        Kind::Wifi => USUAL_SECURITY,
+        Kind::Password | Kind::Note => "",
+    }
 }
 
 fn filled(text: &str) -> TextEdit {
@@ -143,15 +146,12 @@ impl Editor {
         let original = self.original.as_ref();
         let kept = original.filter(|entry| entry.content.password() == content.password());
         Entry {
-            name: self.name.text.trim().into(),
             folder: self.folder,
             created: original.map_or(now, |entry| entry.created),
-            updated: now,
             ignored: kept.is_some_and(|entry| entry.ignored),
             password_set: Some(kept.map_or(now, Entry::password_since)),
             history: original.map_or(Vec::new(), |entry| entry.history_after(&content, now)),
-            deleted: None,
-            content,
+            ..Entry::new(self.name.text.trim(), content, now)
         }
     }
 }
@@ -159,7 +159,7 @@ impl Editor {
 impl State {
     pub fn new_entry(&mut self, kind: Kind, folder: Option<Id>, tx: &mut Tx) {
         self.editor = Editor::blank(kind, folder);
-        self.notice = None;
+        self.view.notice = None;
         if let Some(session) = &mut self.session {
             session.close_entry();
             session.selected = None;
@@ -172,8 +172,8 @@ impl State {
             return;
         };
         self.editor = Editor::of(id, entry);
-        self.notice = None;
-        tx.focus_when_shown(if entry.content.kind() == Kind::Note { "notes" } else { "secret" }, false);
+        self.view.notice = None;
+        tx.focus_when_shown(if entry.content.kind().has_password() { "secret" } else { "notes" }, false);
     }
 
     pub fn fill_generated(&mut self) {
@@ -191,7 +191,7 @@ impl State {
             return;
         }
         let totp = self.editor.totp.text.trim();
-        if self.editor.kind == Kind::Password && !totp.is_empty() && Totp::parse(totp).is_none() {
+        if self.editor.kind.is_login() && !totp.is_empty() && Totp::parse(totp).is_none() {
             self.fail("Chave 2FA inválida. Copie do site a chave em texto ou o link que começa com otpauth://");
             tx.focus("totp", true);
             return;

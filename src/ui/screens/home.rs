@@ -1,6 +1,6 @@
 use rune::{Align, El, ScrollSpec, Tx, col, el, icon, row, text};
 
-use super::entries::{glyph, mark_color, pin_color};
+use super::entries::{glyph, import_button, mark_color, pin_color};
 use crate::core::health::Problem;
 use crate::core::model::{Entry, Kind};
 use crate::ui::components::{Pin, Side, Tone, VaultLock, button, icon_button, info_button, search_field};
@@ -71,7 +71,7 @@ fn desktop(state: &State, session: &Session) -> El {
         .key("lock")
         .size(width, height)
         .child(el().absolute(0.0, line).size(width, height - line).fill(theme::surface_identity()))
-        .child(lock.view([width, height], &pins(&entries), state.unlocking.arriving() * width).absolute(0.0, 0.0))
+        .child(lock.view([width, height], &pins(&entries), state.view.unlocking.arriving() * width).absolute(0.0, 0.0))
         .child(
             row()
                 .absolute(0.0, 0.0)
@@ -83,7 +83,7 @@ fn desktop(state: &State, session: &Session) -> El {
                 .child(search(state, session).w(372.0))
                 .child(row().gap(12.0).child(info_button()).child(super::entries::new_button(None))),
         )
-        .child(summary(session).absolute(24.0, 84.0).w(width - 48.0));
+        .child(summary(state, session).absolute(24.0, 84.0).w(width - 48.0));
     for (k, (entry, problem)) in entries.iter().enumerate() {
         let line = |content: String, ink| text(content).font(BODY).color(ink).align(Align::Center).w(step - 4.0);
         page = page.child(
@@ -92,7 +92,7 @@ fn desktop(state: &State, session: &Session) -> El {
                 .absolute(lock.center(k) - step / 2.0 + 2.0, CEILING - 70.0)
                 .size(step - 4.0, 62.0)
                 .justify_end()
-                .opacity(state.unlocking.name(k))
+                .opacity(state.view.unlocking.name(k))
                 .opacity_motion(rune::Curve::Instant)
                 .child(line(entry.name.clone(), theme::text_on_secret()).wrap().max_lines(2))
                 .children(problem.map(|problem| line(format::brief(problem).into(), theme::text_on_secret_muted()))),
@@ -133,9 +133,9 @@ fn phone(state: &State, session: &Session) -> El {
         .size(width, height)
         .child(el().absolute(0.0, end).size(width, height - end).fill(theme::surface_identity()))
         .child(el().absolute(78.0, TOP).size(width - 78.0, end - TOP).fill(theme::surface_identity()))
-        .child(lock.view([width, height], &pins(&entries), state.unlocking.arriving() * height).absolute(0.0, 0.0))
+        .child(lock.view([width, height], &pins(&entries), state.view.unlocking.arriving() * height).absolute(0.0, 0.0))
         .child(search(state, session).absolute(16.0, 12.0).w(width - 32.0).h(44.0))
-        .child(summary(session).absolute(16.0, 66.0).w(width - 32.0));
+        .child(summary(state, session).absolute(16.0, 66.0).w(width - 32.0));
     for (k, (entry, problem)) in entries.iter().enumerate() {
         let left = if problem.is_some() { 60.0 } else { 90.0 };
         let ink = theme::text_on_pin();
@@ -146,7 +146,7 @@ fn phone(state: &State, session: &Session) -> El {
                 .size(width - 100.0 - left, 40.0)
                 .gap(8.0)
                 .center_y()
-                .opacity(state.unlocking.name(k))
+                .opacity(state.view.unlocking.name(k))
                 .opacity_motion(rune::Curve::Instant)
                 .child(text(entry.name.clone()).font(BODY).color(ink).truncate().grow(1.0).min_w(0.0))
                 .children(problem.map(|problem| text(format::brief(problem)).font(BODY).color(ink))),
@@ -159,18 +159,14 @@ fn phone(state: &State, session: &Session) -> El {
 }
 
 fn search(state: &State, session: &Session) -> El {
-    search_field(Side::Secret, &format::search_hint("nos", None, session.total(None)), &state.search)
+    search_field(Side::Secret, &format::search_hint("nos", None, session.total(None)), &state.view.search)
 }
 
-fn summary(session: &Session) -> El {
+fn summary(state: &State, session: &Session) -> El {
     let (warnings, total) = (session.problems.len(), session.total(Some(Kind::Password)));
-    let import = || {
-        button(Tone::PrimaryOnSecret, "import", None, "Importar CSV")
-            .on_press(|s: &mut State, tx: &mut Tx| s.choose_csv(tx))
-    };
     let (title, action) = if total == 0 {
         let title = if session.total(None) == 0 { "Cofre vazio" } else { "Nenhuma senha" };
-        (title.to_string(), Some(import()))
+        (title.to_string(), Some(import_button(Tone::PrimaryOnSecret, state)))
     } else if warnings == 0 {
         ("Tudo na linha".into(), None)
     } else {
@@ -203,8 +199,7 @@ fn used(session: &Session, width: f32) -> El {
     let cells = session.used.iter().take(count).filter_map(|(id, at)| {
         let (id, entry) = (*id, session.entry(id)?);
         let kind = entry.content.kind();
-        let time = at.to_zoned_datetime(zone.clone());
-        let verb = if kind == Kind::Note { "Lida" } else { "Usada" };
+        let verb = if kind.has_password() { "Usada" } else { "Lida" };
         let (ink, muted) = (theme::text_on_identity(), theme::text_on_identity_muted());
         Some(
             row()
@@ -215,9 +210,11 @@ fn used(session: &Session, width: f32) -> El {
                 .center_y()
                 .child(icon(glyph(kind), 20.0).color(mark_color(kind)))
                 .child(
-                    col().grow(1.0).min_w(0.0).child(text(entry.name.clone()).font(BODY).color(ink).truncate()).child(
-                        text(format!("{verb} às {:02}:{:02}", time.hour(), time.minute())).font(BODY).color(muted),
-                    ),
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .child(text(entry.name.clone()).font(BODY).color(ink).truncate())
+                        .child(text(format!("{verb} às {}", format::time(*at, &zone))).font(BODY).color(muted)),
                 )
                 .child(
                     icon_button("copy", &icons::COPY, &format!("Copiar {}", entry.name), ink)

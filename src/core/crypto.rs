@@ -210,8 +210,7 @@ pub fn is_common(password: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const LIGHT: Cost = Cost { memory_kib: 19 * 1024, passes: 1, lanes: 1 };
+    use crate::core::testing::LIGHT;
 
     #[test]
     fn argon2id_matches_the_reference_implementation() {
