@@ -13,6 +13,8 @@ struct Format {
     password: &'static str,
     notes: &'static str,
     folder: &'static str,
+    /// Every folder starts with the name of the root, which changes with the language.
+    under_root: bool,
     kind: &'static str,
     created: &'static str,
     updated: &'static str,
@@ -27,6 +29,7 @@ const CHROME: Format = Format {
     password: "password",
     notes: "note",
     folder: "",
+    under_root: false,
     kind: "",
     created: "",
     updated: "",
@@ -37,7 +40,7 @@ const FIREFOX: Format =
     Format { name: "", notes: "", created: "timecreated", updated: "timepasswordchanged", ..CHROME };
 const SAFARI: Format = Format { name: "title", notes: "notes", totp: "otpauth", ..CHROME };
 const KEEPASSXC: Format =
-    Format { folder: "group", created: "created", updated: "last modified", totp: "totp", ..SAFARI };
+    Format { folder: "group", under_root: true, created: "created", updated: "last modified", totp: "totp", ..SAFARI };
 const BITWARDEN: Format = Format {
     site: "login_uri",
     username: "login_username",
@@ -134,8 +137,10 @@ fn draft(format: &Format, row: &Row, now: i64) -> Option<Draft> {
     };
     let name = [row.get(format.name), host(site), username, "Sem título"].into_iter().find(|n| !n.is_empty())?;
     let updated = row.date(format.updated).unwrap_or(now);
-    let folder = row.get(format.folder);
-    let folder = folder.strip_prefix("Root").map_or(folder, |rest| rest.trim_start_matches('/'));
+    let mut folder = row.get(format.folder);
+    if format.under_root {
+        folder = folder.split_once('/').map_or("", |(_, inside)| inside);
+    }
     Some(Draft {
         folder: folder.into(),
         entry: Entry {
